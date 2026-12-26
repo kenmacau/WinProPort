@@ -1,0 +1,8 @@
+.tools/
+bin/
+obj/
+dist/
+docs/evidence/*
+!docs/evidence/README.md
+*.user
+.vs/

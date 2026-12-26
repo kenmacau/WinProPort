@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>WinProPort</AssemblyName>
+    <RootNamespace>WinProPort</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>WinProPort.Program</StartupObject>
+    <AssemblyTitle>WinProPort 端口监控</AssemblyTitle>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- App 由 Program 手动创建（需要传参），App.xaml 按普通页面编译 -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinProPort.Core\WinProPort.Core.csproj" />
+    <Resource Include="Assets\app.ico" />
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\alert.ico" LogicalName="alert.ico" />
+  </ItemGroup>
+</Project>
