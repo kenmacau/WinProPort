@@ -109,7 +109,8 @@
                             <TextBlock x:Name="CountText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,0" />
                         </WrapPanel>
                     </StackPanel>
-                    <DataGrid x:Name="Grid1" Grid.Row="1" FrozenColumnCount="3" SelectionChanged="Grid_Selection" Sorting="Grid_Sorting" PreviewMouseRightButtonDown="Grid_RightDown" AutomationProperties.Name="端口表">
+                    <!-- 不跟随 CurrentItem：否则选中的端口关闭后会自动选中下一行，“结束进程”就指向了别的程序 -->
+                    <DataGrid x:Name="Grid1" IsSynchronizedWithCurrentItem="False" Grid.Row="1" FrozenColumnCount="3" SelectionChanged="Grid_Selection" Sorting="Grid_Sorting" PreviewMouseRightButtonDown="Grid_RightDown" AutomationProperties.Name="端口表">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                                 <Style.Triggers>
