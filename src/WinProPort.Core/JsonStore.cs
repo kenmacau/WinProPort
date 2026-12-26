@@ -22,6 +22,11 @@ public sealed class JsonStore<T>(string path) where T : class, new()
     public string FilePath => path;
     private string Backup => path + ".bak";
 
+    /// <summary>最近一次保存失败的原因；保存成功后为 null。不为 null 时磁盘上仍是上次成功保存的内容。</summary>
+    public string? SaveError { get; private set; }
+    /// <summary>只在“由成功变失败”和“由失败变成功”时触发，连续失败不重复。在调用 Save 的线程上触发。</summary>
+    public event Action? SaveStateChanged;
+
     public (T Value, LoadOutcome Outcome) Load()
     {
         lock (_gate)
@@ -50,11 +55,20 @@ public sealed class JsonStore<T>(string path) where T : class, new()
                 }
                 if (File.Exists(path)) File.Replace(tmp, path, Backup, true);
                 else File.Move(tmp, path);
+                if (SaveError != null)
+                {
+                    DiagLog.Write($"保存 {Path.GetFileName(path)} 已恢复正常");
+                    SaveError = null;
+                    SaveStateChanged?.Invoke();
+                }
                 return true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                DiagLog.Write($"保存 {Path.GetFileName(path)} 失败：{e.Message}");
+                bool first = SaveError is null;
+                if (SaveError != e.Message) DiagLog.Write($"保存 {Path.GetFileName(path)} 失败：{e.Message}");
+                SaveError = e.Message;
+                if (first) SaveStateChanged?.Invoke();
                 return false;
             }
         }
@@ -74,6 +88,17 @@ public sealed class JsonStore<T>(string path) where T : class, new()
     {
         try { if (File.Exists(path)) File.Move(path, path + ".corrupt", true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}
+
+/// <summary>保存失败时给用户看的说明。界面显示的和现在生效的始终是内存里的值，磁盘上是上次成功保存的值。</summary>
+public static class SaveNotice
+{
+    public static string? Text(bool settingsFailed, bool knownFailed)
+    {
+        if (!settingsFailed && !knownFailed) return null;
+        string what = settingsFailed && knownFailed ? "设置、信任列表和已知端口" : settingsFailed ? "设置和信任列表" : "已知端口";
+        return $"{what}没有保存成功。界面上显示的就是现在生效的，但硬盘里还是上次保存的内容；如果一直存不上，退出后会变回去。正在自动重试。";
     }
 }
 

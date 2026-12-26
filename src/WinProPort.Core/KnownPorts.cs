@@ -34,6 +34,8 @@ public sealed class KnownEntry
     public bool Unreadable { get; set; }
     /// <summary>文件身份有疑问的说明；用户确认后清除。</summary>
     public string? FileNote { get; set; }
+    /// <summary>用户确认的次数，只在内存里。用来判断确认框或撤销期间有没有别的确认操作。</summary>
+    internal int AckRevision;
     [System.Text.Json.Serialization.JsonIgnore] public KnownKey Key => new(Proto, Port, Scope, Program);
     /// <summary>用户认可且文件身份没有疑问，才算真正“已知”。</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool IsKnown => Acked && FileNote is null;
@@ -85,7 +87,44 @@ public sealed class KnownEntry
     public void Acknowledge(SignatureInfo s)
     {
         (Acked, FileNote) = (true, null);
+        AckRevision++;
         if (s.State is not (SignatureState.Pending or SignatureState.NotApplicable)) Record(s);
+    }
+}
+
+/// <summary>“全部标为已知”对一条记录的改动，用来撤销。</summary>
+internal sealed class AckUndo
+{
+    private readonly KnownEntry _entry;
+    private readonly bool _acked;
+    private readonly string? _note;
+    private readonly (string?, string?, bool) _before, _after;
+    private readonly int _revision;
+    /// <summary>这条记录对应界面上的几个端口（例如 IPv4、IPv6 各一个）。</summary>
+    public readonly int Rows;
+
+    public AckUndo(KnownEntry e, SignatureInfo sig, int rows)
+    {
+        (_entry, Rows, _acked, _note, _before) = (e, rows, e.Acked, e.FileNote, Identity(e));
+        e.Acknowledge(sig);
+        (_revision, _after) = (e.AckRevision, Identity(e));
+    }
+
+    private static (string?, string?, bool) Identity(KnownEntry e) => (e.Publisher, e.Sha256, e.Unreadable);
+
+    /// <summary>
+    /// 还原到标记之前。记录已被删除或重建、或之后又被确认过，就不动，返回 false。
+    /// 之后程序自己核对出的文件疑问要保留，不能被撤销抹掉。
+    /// </summary>
+    public bool Revert(KnownPorts known)
+    {
+        if (!ReferenceEquals(known.Find(_entry.Key), _entry) || _entry.AckRevision != _revision) return false;
+        _entry.Acked &= _acked;
+        if (_entry.FileNote is not null) return true;
+        _entry.FileNote = _note;
+        // 标记时签名没查完、之后才补记的文件身份保留；其余恢复原样
+        if (Identity(_entry) == _after || _before != default) (_entry.Publisher, _entry.Sha256, _entry.Unreadable) = _before;
+        return true;
     }
 }
 

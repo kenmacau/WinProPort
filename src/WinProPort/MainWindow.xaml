@@ -6,7 +6,7 @@
         <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Grid x:Name="Root" Background="{StaticResource Bg}">
-        <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition /><RowDefinition Height="28" /></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition /><RowDefinition Height="Auto" /><RowDefinition Height="28" /></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="76" /><ColumnDefinition /></Grid.ColumnDefinitions>
 
         <!-- 标题栏 -->
@@ -375,8 +375,14 @@
             </StackPanel>
         </ScrollViewer>
 
+        <!-- 保存失败时一直显示，直到保存成功 -->
+        <Border x:Name="SaveBar" Grid.Row="2" Grid.ColumnSpan="2" Margin="14,4,14,2" Padding="12,7" CornerRadius="8" Background="#4A1E28" BorderBrush="#8C3444" BorderThickness="1" Visibility="Collapsed">
+            <TextBlock x:Name="SaveText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <!-- 状态栏 -->
-        <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="14,0">
+        <DockPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="14,0">
+            <Button x:Name="UndoAckBtn" DockPanel.Dock="Right" Content="撤销“全部标为已知”" Padding="10,1" Margin="10,2,0,2" Click="UndoAck_Click" Visibility="Collapsed" ToolTip="把那一次标记的端口恢复成“新增”，不影响之后的其他操作。只能撤销最近一次，退出程序后不能再撤销。" />
             <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Good}" Margin="0,0,8,0" />
             <TextBlock x:Name="StatusText" Style="{StaticResource Sub}" VerticalAlignment="Center" Text="正在启动…" TextTrimming="CharacterEllipsis" />
         </DockPanel>

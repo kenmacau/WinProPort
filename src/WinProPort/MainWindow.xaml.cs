@@ -47,7 +47,7 @@ public partial class MainWindow : Window
     private DateTime _rangeStart = DateTime.Today, _sayUntil, _nextFirewall;
     private int _rangeHours = 24, _loadSeq;
     private List<EventVm> _range = [];
-    private bool _loading = true;
+    private bool _loading = true, _askingClose, _quitOnClose;
     private (bool Narrow, bool Low)? _layout;
     private RowVm? Selected => Grid1.SelectedItem as RowVm;
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
@@ -83,6 +83,8 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         LoadSettings();
         LoadRecent();
+        ShowSaveProblem();
+        ShowUndo();
         _loading = false;
     }
 
@@ -164,6 +166,16 @@ public partial class MainWindow : Window
         StatusText.Foreground = (Brush)FindResource("Text");
         StatusDot.Fill = (Brush)FindResource("Accent");
     }
+
+    /// <summary>保存失败的常驻说明；正常时隐藏。</summary>
+    public void ShowSaveProblem()
+    {
+        var p = _app.SaveProblem;
+        SaveBar.Visibility = p is null ? Visibility.Collapsed : Visibility.Visible;
+        (SaveText.Text, SaveBar.ToolTip) = (p?.Text ?? "", p?.Detail);
+    }
+
+    private void ShowUndo() => UndoAckBtn.Visibility = _app.Monitor.CanUndoAcknowledgeAll ? Visibility.Visible : Visibility.Collapsed;
 
     public void MarkFresh(IReadOnlyList<PortRow> rows)
     {
@@ -400,8 +412,8 @@ public partial class MainWindow : Window
 
     private void AfterTrust(string msg)
     {
-        _app.SaveSettings();
-        Say(msg);
+        bool saved = _app.SaveSettings();
+        Say(saved ? msg : msg + "，但没有保存成功，退出后可能失效");
         LoadSettings();
     }
 
@@ -456,7 +468,25 @@ public partial class MainWindow : Window
         RefreshFirewall();
     }
 
-    private void AckAll_Click(object sender, RoutedEventArgs e) { _app.Monitor.AcknowledgeAll(); Say("已把当前所有新增端口标为已知"); }
+    private void AckAll_Click(object sender, RoutedEventArgs e)
+    {
+        var plan = _app.Monitor.PlanAcknowledgeAll();
+        if (plan.Count == 0) { Say("现在没有新增端口"); return; }
+        string risk = plan.Notable == 0 ? "其中没有“留意”以上的。" : $"其中 {plan.Notable} 个是“留意”以上（可疑 {plan.High} 个，留意 {plan.Notable - plan.High} 个），请先确认你认识它们。";
+        if (plan.Checking > 0) risk += $"\n有 {plan.Checking} 个的签名还在检查，等级可能会升高。";
+        if (!ConfirmDialog.Ask(this, $"把 {plan.Count} 个新增端口全部标为已知？", risk,
+            "影响：\n• 这些端口不再算“新增”，以后同一程序再打开它们也不弹通知，除非程序文件变了\n• 风险等级不变，可疑的仍会标出来\n• 执行后可以在窗口底部撤销", "全部标为已知", true) || _app.Exiting) return;
+        var (done, skipped) = _app.Monitor.AcknowledgeAll(plan);
+        ShowUndo();
+        Say((done > 0 ? $"已把 {done} 个端口标为已知" : "没有标记任何端口") + (skipped > 0 ? $"；{skipped} 个在你确认期间有变化，没有处理" : ""));
+    }
+
+    private void UndoAck_Click(object sender, RoutedEventArgs e)
+    {
+        var (restored, kept) = _app.Monitor.UndoAcknowledgeAll();
+        ShowUndo();
+        Say($"已撤销：{restored} 个端口恢复成标记前的状态" + (kept > 0 ? $"；{kept} 个之后又有别的操作，保持现状" : ""));
+    }
 
     // ---------- 事件与时间线 ----------
 
@@ -604,6 +634,7 @@ public partial class MainWindow : Window
     {
         if (!ConfirmDialog.Ask(this, "重新记录基线？", "把当前打开的所有监听端口都当作“已知”。", "影响：现有的“新增”标记会清空。可疑和高风险项仍会照常标出，不会因为进了基线就当作安全。", "重新记录", false)) return;
         _app.Monitor.ResetBaseline();
+        ShowUndo();
         Say("已重新记录基线");
     }
 
@@ -708,22 +739,38 @@ public partial class MainWindow : Window
         (s.WindowLeft, s.WindowTop, s.WindowWidth, s.WindowHeight) = (b.Left, b.Top, b.Width, b.Height);
     }
 
+    /// <summary>首次关闭：说明去向，并给出真正退出的选择。取消（Esc、Alt+F4）则窗口留着，下次关闭再问。</summary>
+    private void AskFirstClose()
+    {
+        bool? toTray = null;
+        try
+        {
+            if (!_app.Exiting)
+                toTray = ConfirmDialog.Choose(this, "缩到系统托盘继续监控？", "关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有值得留意的新端口时仍会提醒你。",
+                    "要真正退出：右键托盘图标 → 退出。\n这个行为可以在“设置”里修改。选了“缩到托盘”或“直接退出”后，此提示不再出现。", "缩到托盘", "直接退出");
+        }
+        finally { _askingClose = false; }
+        if (_app.Exiting || toTray is not { } tray) return; // 提示开着时从托盘菜单退出了，或者选了取消
+        _app.Settings.TrayHintShown = true;
+        _quitOnClose = !tray;
+        if (tray) _app.HintTray();
+        Close();
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_app.Exiting) return;
         var s = _app.Settings;
-        bool quit = !s.CloseToTray;
         if (s.CloseToTray && !s.TrayHintShown)
         {
-            // 首次关闭：说明去向，并给出真正退出的选择。取消（Esc、Alt+F4）则窗口留着，下次关闭再问
-            bool? toTray = ConfirmDialog.Choose(this, "缩到系统托盘继续监控？", "关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有值得留意的新端口时仍会提醒你。",
-                "要真正退出：右键托盘图标 → 退出。\n这个行为可以在“设置”里修改。选了“缩到托盘”或“直接退出”后，此提示不再出现。", "缩到托盘", "直接退出");
-            if (_app.Exiting) return; // 提示开着时从托盘菜单退出了
-            if (toTray is null) { e.Cancel = true; return; }
-            quit = toTray == false;
-            s.TrayHintShown = true;
-            if (!quit) _app.HintTray();
+            // 不能在 Closing 里等用户回答：那期间窗口处于“正在关闭”，从托盘退出或打开主窗口都会出错。先取消，出了这个事件再问
+            e.Cancel = true;
+            if (_askingClose) return;
+            _askingClose = true;
+            Dispatcher.BeginInvoke(AskFirstClose);
+            return;
         }
+        bool quit = !s.CloseToTray || _quitOnClose;
         SavePlacement();
         _tick.Stop();
         _app.SaveSettings();

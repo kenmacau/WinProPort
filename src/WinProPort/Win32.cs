@@ -27,6 +27,46 @@ internal static unsafe partial class Win32
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EnumDisplayMonitors(nint dc, nint clip, delegate* unmanaged<nint, nint, Rect*, nint, int> callback, nint data);
+
+    [LibraryImport("shcore.dll")]
+    private static partial int GetDpiForMonitor(nint m, int type, out uint x, out uint y);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SetWindowPos(nint h, nint after, int x, int y, int w, int ht, uint flags);
+
+    [UnmanagedCallersOnly]
+    private static int AddMonitor(nint monitor, nint dc, Rect* rect, nint list)
+    {
+        ((List<nint>)GCHandle.FromIntPtr(list).Target!).Add(monitor);
+        return 1;
+    }
+
+    /// <summary>所有显示器，主屏排第一。锁屏或远程断开时可能一个都没有。</summary>
+    internal static List<ScreenArea> Screens()
+    {
+        var handles = new List<nint>();
+        var pin = GCHandle.Alloc(handles);
+        try { EnumDisplayMonitors(0, 0, &AddMonitor, GCHandle.ToIntPtr(pin)); }
+        finally { pin.Free(); }
+        var list = new List<ScreenArea>();
+        foreach (var m in handles)
+        {
+            var mi = new MonitorInfo { Size = sizeof(MonitorInfo) };
+            if (!GetMonitorInfo(m, ref mi)) continue;
+            double scale = GetDpiForMonitor(m, 0, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
+            var area = new ScreenArea(Px(mi.Monitor), Px(mi.Work), scale);
+            if ((mi.Flags & 1) != 0) list.Insert(0, area);
+            else list.Add(area);
+        }
+        return list;
+    }
+
+    internal static PxRect Px(Rect r) => new(r.Left, r.Top, r.Right, r.Bottom);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetWindowRect(nint h, out Rect r);
 
     [LibraryImport("shell32.dll")]

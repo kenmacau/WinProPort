@@ -42,7 +42,9 @@ public partial class App : Application
     private readonly PopupBudget _budget = new();
     private readonly AlertBoard _board = new();
     private readonly List<AlertInfo> _merged = [], _corrected = [];
-    private DispatcherTimer? _mergeTimer, _correctTimer;
+    private DispatcherTimer? _mergeTimer, _correctTimer, _saveRetry;
+    private bool _settingsBad, _knownBad;
+    private DateTime _nextKnownNotice;
 
     public string DataDir { get; }
     public AppSettings Settings { get; }
@@ -90,6 +92,8 @@ public partial class App : Application
         _wakeReg = ThreadPool.RegisterWaitForSingleObject(_wake, (_, _) => Dispatcher.BeginInvoke(ShowMain), null, -1, false);
         Monitor.SnapshotChanged += OnSnapshot;
         Monitor.Alert += OnAlert;
+        _store.SaveStateChanged += () => Dispatcher.BeginInvoke(OnSaveState);
+        Monitor.KnownSaveChanged += () => Dispatcher.BeginInvoke(OnSaveState);
         Monitor.HistoryAdded += ev => Dispatcher.BeginInvoke(() => _main?.AddEvents(ev));
         if (!_startInTray) ShowMain();
         Monitor.Start();
@@ -109,7 +113,32 @@ public partial class App : Application
         base.OnSessionEnding(e);
     }
 
-    public void SaveSettings() => Monitor.SaveSettings(_store);
+    /// <returns>是否真的保存成功。失败时界面会持续显示说明，并每 10 秒重试。</returns>
+    public bool SaveSettings() => Monitor.SaveSettings(_store);
+
+    /// <summary>保存失败的说明；都正常时为 null。Detail 是具体文件和原因。</summary>
+    public (string Text, string Detail)? SaveProblem =>
+        SaveNotice.Text(_store.SaveError != null, Monitor.KnownSaveError != null) is not { } text ? null
+        : (text, string.Join("\n", new[] { (_store.FilePath, _store.SaveError), (Path.Combine(DataDir, "known.json"), Monitor.KnownSaveError) }.Where(x => x.Item2 != null).Select(x => $"{x.Item1}\n{x.Item2}")));
+
+    /// <summary>保存由成功变失败或恢复时各调用一次。主窗口里有常驻说明；窗口没显示时才弹一条系统通知。</summary>
+    private void OnSaveState()
+    {
+        if (Exiting) return;
+        bool settings = _store.SaveError != null, known = Monitor.KnownSaveError != null;
+        // 已知端口每隔十几秒就在后台保存，时好时坏时最多每小时弹一次
+        bool tell = (settings && !_settingsBad) || (known && !_knownBad && DateTime.UtcNow >= _nextKnownNotice);
+        bool recovered = (_settingsBad || _knownBad) && !settings && !known;
+        (_settingsBad, _knownBad) = (settings, known);
+        // 已知端口由扫描线程自己重试，设置在这里重试
+        _saveRetry ??= new(TimeSpan.FromSeconds(10), DispatcherPriority.Background, (_, _) => SaveSettings(), Dispatcher) { IsEnabled = false };
+        _saveRetry.IsEnabled = settings;
+        _main?.ShowSaveProblem();
+        if (recovered) _main?.Say("刚才没保存成功的内容，现在已经保存");
+        if (!tell || _main is { IsVisible: true } && _main.WindowState != WindowState.Minimized) return;
+        if (known) _nextKnownNotice = DateTime.UtcNow.AddHours(1);
+        _tray.Notify("WinProPort 没有保存成功", SaveNotice.Text(settings, known)!, true);
+    }
 
     // ---------- 后台 → 界面 ----------
 

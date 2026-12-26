@@ -124,20 +124,20 @@ public static class FileIdentityTests
 /// <summary>整个监控流程，但端口表和签名结果由测试给出，不真的打开端口。因此可以覆盖“对局域网开放”这类不能实机触发的情况。</summary>
 public static class EngineTests
 {
-    private sealed class World : IDisposable
+    internal sealed class World : IDisposable
     {
-        private readonly string _dir = Path.Combine(Path.GetTempPath(), "wpp-test-" + Guid.NewGuid().ToString("N"));
+        internal readonly string DataDir = Path.Combine(Path.GetTempPath(), "wpp-test-" + Guid.NewGuid().ToString("N"));
         public volatile List<RawRow> Rows = [];
         public Func<SignatureInfo> Sig = () => new(SignatureState.Unsigned, Sha256: "X");
         public readonly ConcurrentQueue<AlertInfo> Alerts = [];
         public readonly AppSettings Settings = new();
-        public HistoryStore History => new(Path.Combine(_dir, "h.jsonl"));
+        public HistoryStore History => new(Path.Combine(DataDir, "h.jsonl"));
 
         /// <summary>开始一次运行；释放后再开相当于重启本程序。</summary>
         public PortMonitor Run()
         {
             Alerts.Clear();
-            var m = new PortMonitor(_dir, Settings, History, l => { l.Clear(); l.AddRange(Rows); }, _ => Sig());
+            var m = new PortMonitor(DataDir, Settings, History, l => { l.Clear(); l.AddRange(Rows); }, _ => Sig());
             m.Alert += Alerts.Enqueue;
             m.Start();
             Wait(() => m.Latest.Version > 0, "首次扫描");
@@ -152,11 +152,11 @@ public static class EngineTests
         }
 
         public static void Wait(Func<bool> done, string what) => Assert.True(SpinWait.SpinUntil(done, 6000), "等待超时：" + what);
-        public void Dispose() => Directory.Delete(_dir, true);
+        public void Dispose() => Directory.Delete(DataDir, true);
     }
 
     private static readonly SignatureInfo A = new(SignatureState.Valid, "A");
-    private static RawRow Row(ushort port, uint local = 0x7F000001) => new(new(Proto.Tcp, false, local, 0, port, 0, 0, 0, (uint)Environment.ProcessId), TcpState.Listen);
+    internal static RawRow Row(ushort port, uint local = 0x7F000001) => new(new(Proto.Tcp, false, local, 0, port, 0, 0, 0, (uint)Environment.ProcessId), TcpState.Listen);
     private static string Decisions(World w) => string.Join(',', w.Alerts.Select(a => a.Decision));
 
     [Test("[审查2] 重启后核对基线程序：没变和同发布者静默；变了、签名无效、读不到各告警一次，原因分别写明")]

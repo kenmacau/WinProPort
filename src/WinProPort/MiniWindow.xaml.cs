@@ -1,19 +1,69 @@
+using System.Windows.Interop;
+using System.Windows.Threading;
+
 namespace WinProPort;
 
 public partial class MiniWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly Action _save, _open;
+    private readonly nint _handle;
+    private readonly DispatcherTimer _settle;
+    private bool _dragging;
 
     public MiniWindow(AppSettings settings, Action save, Action open)
     {
         InitializeComponent();
         (_settings, _save, _open) = (settings, save, open);
-        var area = SystemParameters.WorkArea;
-        double l = settings.MiniLeft ?? area.Right - Width - 16, t = settings.MiniTop ?? area.Bottom - Height - 16;
-        (Left, Top) = OnScreen(l, t, Width, Height) ? (l, t) : (area.Right - Width - 16, area.Bottom - Height - 16);
         ApplyPin();
         Shell.MouseLeftButtonDown += Shell_Down;
+        // 显示器变化时会连续来好几条消息，等稳定后再处理一次
+        _settle = new(TimeSpan.FromSeconds(0.4), DispatcherPriority.Normal, (_, _) => { _settle!.Stop(); Restore(); }, Dispatcher) { IsEnabled = false };
+        _handle = new WindowInteropHelper(this).EnsureHandle(); // 先建好窗口再定位，显示出来时已在正确位置
+        HwndSource.FromHwnd(_handle)!.AddHook(Hook);
+        Restore();
+        IsVisibleChanged += (_, _) => { if (IsVisible) Restore(); };
+    }
+
+    private nint Hook(nint hwnd, int msg, nint w, nint l, ref bool handled)
+    {
+        // 分辨率或显示器变化、工作区变化（任务栏移动等）、缩放变化
+        if (msg is 0x7E or 0x2E0 || (msg == 0x1A && w == 0x2F))
+        {
+            _settle.Stop();
+            _settle.Start();
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// 放回用户最后一次拖到的位置，看不见时拉回最近的显示器。
+    /// 每次都从保存的位置算起，且不改动它，所以显示器临时断开又接回后会回到原处。
+    /// </summary>
+    private void Restore()
+    {
+        if (_dragging || Win32.Screens() is not { Count: > 0 } screens) return;
+        MoveTo(MiniPlacement.Restore(_settings.MiniLeft, _settings.MiniTop, _settings.MiniScale, Width, Height, screens));
+    }
+
+    /// <summary>松手后：拉回可见范围，靠近边缘就贴边，然后记住这个位置。</summary>
+    private void Settle()
+    {
+        if (Win32.Screens() is { Count: > 0 } screens && Win32.GetWindowRect(_handle, out var r))
+            MoveTo(MiniPlacement.Fit(Win32.Px(r), Width, Height, screens, true));
+        if (!Win32.GetWindowRect(_handle, out r)) return;
+        double scale = Win32.GetDpiForWindow(_handle) / 96.0;
+        (_settings.MiniLeft, _settings.MiniTop, _settings.MiniScale) = (r.Left / scale, r.Top / scale, scale);
+    }
+
+    /// <summary>跨到缩放不同的显示器时，系统会顺带调整窗口大小和位置，所以最多补一次。</summary>
+    private void MoveTo((int X, int Y) p)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (Win32.GetWindowRect(_handle, out var r) && (r.Left, r.Top) == p) return;
+            Win32.SetWindowPos(_handle, 0, p.X, p.Y, 0, 0, 0x1 | 0x4 | 0x10); // 不改大小、不改层级、不激活
+        }
     }
 
     /// <summary>上次的位置可能在已拔掉的显示器上。</summary>
@@ -25,11 +75,13 @@ public partial class MiniWindow : Window
     private void Shell_Down(object sender, MouseButtonEventArgs e)
     {
         var (l, t) = (Left, Top);
-        DragMove(); // 松开鼠标后才返回：没有移动就当作点击
+        _dragging = true;
+        try { DragMove(); } // 松开鼠标后才返回：没有移动就当作点击
+        finally { _dragging = false; }
         if (Math.Abs(Left - l) < 2 && Math.Abs(Top - t) < 2) _open();
         else
         {
-            (_settings.MiniLeft, _settings.MiniTop) = (Left, Top);
+            Settle();
             _save();
         }
     }

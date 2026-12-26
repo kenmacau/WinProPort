@@ -14,6 +14,19 @@ public sealed record AlertInfo(IReadOnlyList<PortRow> Rows, DateTime DetectedUtc
     public PortRow Main => Rows[0];
 }
 
+/// <summary>“全部标为已知”要处理的端口，在弹确认框之前定下来。确认期间新出现的端口不在内。</summary>
+public sealed class AckPlan
+{
+    internal sealed record Item(EndpointKey Key, KnownEntry Known, int Revision, string? FileNote, RiskLevel Level);
+    internal readonly List<Item> Items = [];
+    public int Count => Items.Count;
+    public int High => Items.Count(i => i.Level == RiskLevel.High);
+    /// <summary>“留意”以上的数量，包括“可疑”。</summary>
+    public int Notable => Items.Count(i => i.Level >= RiskLevel.Medium);
+    /// <summary>签名还没查完、等级可能还会升高的数量。</summary>
+    public int Checking { get; internal set; }
+}
+
 /// <summary>
 /// 监控核心。扫描在专用低开销线程上进行，签名校验在线程池，任何工作都不在界面线程执行。
 /// 对外只发布不可变数据；事件在后台线程触发。
@@ -54,6 +67,7 @@ public sealed class PortMonitor : IDisposable
     private HashSet<EndpointKey> _prevKeys = [], _keys = [];
     private int _rulesVersion;
     private bool _firstScan = true, _creatingBaseline;
+    private List<AckUndo>? _undo;
     /// <summary>告警判断时已更新过行，下次扫描要重新发布，否则界面会停在旧结论。</summary>
     private bool _republish;
     private volatile bool _stop;
@@ -64,6 +78,10 @@ public sealed class PortMonitor : IDisposable
     public event Action<Snapshot>? SnapshotChanged;
     public event Action<AlertInfo>? Alert;
     public event Action<IReadOnlyList<HistoryEvent>>? HistoryAdded;
+    /// <summary>已知端口的保存由成功变失败、或由失败恢复时触发。</summary>
+    public event Action? KnownSaveChanged { add => _knownStore.SaveStateChanged += value; remove => _knownStore.SaveStateChanged -= value; }
+    /// <summary>已知端口没保存成功的原因；正常时为 null。</summary>
+    public string? KnownSaveError => _knownStore.SaveError;
 
     public Snapshot Latest => _latest;
     public DateTime? BaselineUtc { get { lock (_gate) return _known.BaselineUtc; } }
@@ -466,14 +484,75 @@ public sealed class PortMonitor : IDisposable
         }
     }
 
-    public void AcknowledgeAll()
+    /// <summary>列出现在所有“新增”端口，供确认框显示数量。只读，不改任何东西。</summary>
+    public AckPlan PlanAcknowledgeAll()
+    {
+        var plan = new AckPlan();
+        lock (_gate)
+            foreach (var e in _entries.Values)
+            {
+                if (e.Known is not { } k) continue;
+                Reevaluate(e);
+                if (!e.Row!.IsNew) continue;
+                plan.Items.Add(new(e.Key, k, k.AckRevision, k.FileNote, e.Row.Risk.Level));
+                if (e.Row.Risk.Provisional) plan.Checking++;
+            }
+        return plan;
+    }
+
+    /// <summary>
+    /// 按确认过的清单标为已知，并记下撤销信息。确认期间已关闭、风险升高、文件出现疑问或被单独处理过的端口跳过，
+    /// 因为用户确认的不是现在这个状态。
+    /// </summary>
+    /// <returns>标记的和跳过的端口数。</returns>
+    public (int Done, int Skipped) AcknowledgeAll(AckPlan plan)
     {
         lock (_gate)
         {
-            foreach (var e in _entries.Values) if (e.Known is { } k) k.Acknowledge(e.Proc.Signature);
-            Touch();
+            var undo = new List<AckUndo>();
+            int skipped = 0;
+            foreach (var group in plan.Items.GroupBy(i => i.Known)) // IPv4、IPv6 等多行可能共用一条已知记录
+            {
+                var items = group.ToList();
+                var k = group.Key;
+                var sigs = new List<SignatureInfo>();
+                foreach (var i in items)
+                    if (_entries.TryGetValue(i.Key, out var e))
+                    {
+                        Reevaluate(e);
+                        if (e.Row!.Risk.Level <= i.Level) sigs.Add(e.Row.Signature);
+                    }
+                if (sigs.Count < items.Count || k.AckRevision != items[0].Revision || k.FileNote != items[0].FileNote) { skipped += items.Count; continue; }
+                undo.Add(new(k, sigs.Find(s => s.State != SignatureState.Pending) ?? sigs[0], items.Count));
+            }
+            if (undo.Count > 0)
+            {
+                _undo = undo;
+                Touch();
+            }
+            return (undo.Sum(u => u.Rows), skipped);
         }
     }
+
+    /// <summary>有没有可以撤销的“全部标为已知”。</summary>
+    public bool CanUndoAcknowledgeAll { get { lock (_gate) return _undo != null; } }
+
+    /// <summary>撤销最近一次“全部标为已知”，只还原那一次改动的记录。</summary>
+    /// <returns>还原的端口数，以及因为之后又有别的操作而保持现状的端口数。</returns>
+    public (int Restored, int Kept) UndoAcknowledgeAll()
+    {
+        lock (_gate)
+        {
+            if (_undo is not { } undo) return default;
+            _undo = null;
+            int restored = undo.Where(u => u.Revert(_known)).Sum(u => u.Rows);
+            Touch();
+            return (restored, undo.Sum(u => u.Rows) - restored);
+        }
+    }
+
+    /// <summary>用最新的签名结果更新这一行，并保证下次扫描把它推给界面。</summary>
+    private void Reevaluate(Entry e) => _republish |= Evaluate(e);
 
     public void AddTrust(TrustRule rule)
     {
@@ -503,7 +582,8 @@ public sealed class PortMonitor : IDisposable
     public List<TrustRule> TrustRules() { lock (_gate) return [.. _settings.Trust]; }
 
     /// <summary>在锁内保存设置，避免与信任列表修改并发。</summary>
-    public void SaveSettings(JsonStore<AppSettings> store) { lock (_gate) store.Save(_settings); }
+    /// <returns>是否真的写进了磁盘。失败时内存里的设置不变，继续生效。</returns>
+    public bool SaveSettings(JsonStore<AppSettings> store) { lock (_gate) return store.Save(_settings); }
 
     /// <summary>把当前所有监听端口重新记为基线。</summary>
     public void ResetBaseline()
@@ -512,6 +592,7 @@ public sealed class PortMonitor : IDisposable
         lock (_gate)
         {
             _known.Clear();
+            _undo = null; // 记录已全部重建，没有可还原的了
             foreach (var e in _entries.Values.Where(e => e.Key.Listener))
             {
                 var kk = new KnownKey(e.Key.Raw.Proto, e.Key.Raw.LocalPort, e.Scope, e.Proc.ProgramKey);

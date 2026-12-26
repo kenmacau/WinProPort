@@ -14,6 +14,8 @@ public sealed class AppSettings
     public bool MiniTopmost { get; set; } = true;
     public double? MiniLeft { get; set; }
     public double? MiniTop { get; set; }
+    /// <summary>保存悬浮窗位置时所在显示器的缩放。MiniLeft、MiniTop 乘以它就是物理像素。旧设置文件没有这个字段。</summary>
+    public double? MiniScale { get; set; }
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public double WindowWidth { get; set; } = 1320;
