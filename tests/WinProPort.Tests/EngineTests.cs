@@ -211,7 +211,7 @@ public static class EngineTests
     [Test("[审查1] 一次打开多个端口、签名没查完：每个都有更正和历史补记，端口先关闭也一样")]
     public static void PendingMany()
     {
-        using var w = new World();
+        using var w = new World { Settings = { NotifyAllPorts = true } };
         using var gate = new ManualResetEventSlim();
         w.Sig = () => { gate.Wait(8000); return new(SignatureState.Unsigned, Sha256: "X"); };
         using var m = w.Run();
@@ -234,7 +234,7 @@ public static class EngineTests
     [Test("[审查1] 结果是正常签名：只补记历史，不再弹")]
     public static void PendingBenign()
     {
-        using var w = new World();
+        using var w = new World { Settings = { NotifyAllPorts = true } };
         using var gate = new ManualResetEventSlim();
         w.Sig = () => { gate.Wait(8000); return A; };
         using var m = w.Run();
@@ -263,5 +263,171 @@ public static class EngineTests
             Assert.Equal(all ? AlertDecision.SilentTrusted : AlertDecision.Popup, last.Decision, "all=" + all);
             Assert.True(all || last.Reason!.Contains("监听范围比信任时更大"), "原因 " + last.Reason);
         }
+    }
+
+    // ---------- 通知门槛 ----------
+
+    private static readonly SignatureInfo B = new(SignatureState.Valid, "B"), UnsignedX = new(SignatureState.Unsigned, Sha256: "X");
+    private static RawRow Udp(ushort port) => new(new(Proto.Udp, false, 0x7F000001, 0, port, 0, 0, 0, (uint)Environment.ProcessId), TcpState.None);
+
+    [Test("[门槛] 默认：低风险不弹但照样写历史、标为新；“留意”照弹；选“全部新端口”时低风险也弹")]
+    public static void Threshold()
+    {
+        foreach (var (all, sig, want) in new[]
+        {
+            (false, A, AlertDecision.SilentLow), (true, A, AlertDecision.Popup), (false, UnsignedX, AlertDecision.Popup),
+        })
+        {
+            using var w = new World { Sig = () => sig };
+            w.Settings.NotifyAllPorts = all;
+            using var m = w.Run();
+            w.Rows = [Row(8080)];
+            World.Wait(() => w.Alerts.Any(a => a.Main.Signature.State != SignatureState.Pending), "告警");
+            Assert.Equal(want, w.Alerts.Last().Decision, $"all={all} {sig.State}");
+            Assert.True(w.History.Read().Any(e => e.Kind == EventKind.Opened && e.Port == 8080 && e.Alerted == (want == AlertDecision.Popup)), "历史照写");
+            Assert.True(m.Latest.Rows.Single().IsNew, "照样标为新");
+        }
+    }
+
+    [Test("[门槛] 签名没查完先不弹；查完是“留意”就补弹，且是首次通知不是更正；查完是低风险就不弹")]
+    public static void ThresholdPending()
+    {
+        foreach (bool bad in new[] { true, false })
+        {
+            using var w = new World();
+            using var gate = new ManualResetEventSlim();
+            w.Sig = () => { gate.Wait(8000); return bad ? UnsignedX : A; };
+            using var m = w.Run();
+            w.Rows = [Row(7000)];
+            World.Wait(() => w.Alerts.Count == 1, "首次判断");
+            Assert.Equal("SilentLow", Decisions(w));
+            gate.Set();
+            World.Wait(() => w.Alerts.Count == 2, "最终判断");
+            Assert.Equal(bad ? "SilentLow,Popup" : "SilentLow,SilentSettled", Decisions(w));
+            Assert.True(w.Alerts.Last().Settled && !w.Alerts.Last().Correction, "是首次通知，不是更正");
+            Assert.True(!w.History.Read().Any(e => e.Note?.Contains("更正") == true), "历史不能写已更正");
+            Assert.Equal(bad, w.History.Read().Any(e => e.Kind == EventKind.Verified && e.Alerted), "历史记录是否弹过");
+        }
+    }
+
+    [Test("[门槛] 签名没查完就已达“留意”：立即弹；查完升到“可疑”才是更正")]
+    public static void ThresholdPendingNotable()
+    {
+        using var w = new World();
+        using var gate = new ManualResetEventSlim();
+        w.Sig = () => { gate.Wait(8000); return UnsignedX; };
+        using var m = w.Run();
+        w.Rows = [Row(4444)]; // 后门端口 25 分，再加未签名 25 分
+        World.Wait(() => w.Alerts.Count == 1, "首次");
+        gate.Set();
+        World.Wait(() => w.Alerts.Count == 2, "更正");
+        Assert.Equal("Popup,Popup", Decisions(w));
+        Assert.True(w.Alerts.Last().Correction && w.Alerts.Last().Main.Risk.Level == RiskLevel.High, "更正为可疑");
+    }
+
+    [Test("[门槛] 同一端口一行已知、一行是新的且签名没查完：查完是“留意”也不能漏")]
+    public static void ThresholdMixedGroup()
+    {
+        using var w = new World { Rows = [Row(8080, 0)] };
+        w.Baseline();
+        using var gate = new ManualResetEventSlim();
+        w.Sig = () => { gate.Wait(8000); return UnsignedX; };
+        w.Rows = [];
+        using var m = w.Run();
+        w.Rows = [Row(8080, 0), Row(8080)];
+        World.Wait(() => w.Alerts.Count == 1, "首次");
+        Assert.Equal("SilentLow", Decisions(w), "有新的一行，要高亮");
+        gate.Set();
+        World.Wait(() => w.Alerts.Count == 2, "最终");
+        Assert.Equal("SilentLow,Popup", Decisions(w));
+    }
+
+    [Test("[门槛] 文件被替换（换成另一个有效签名，低风险）：默认门槛下也要弹")]
+    public static void ThresholdReplaced()
+    {
+        using var w = new World { Rows = [Row(8080)], Sig = () => A };
+        w.Baseline();
+        w.Sig = () => B;
+        using var m = w.Run();
+        World.Wait(() => w.Alerts.Count == 1, "告警");
+        Assert.Equal("Popup", Decisions(w));
+        Assert.True(w.Alerts.Last().Main.Risk.Level < RiskLevel.Medium && w.Alerts.Last().Reason == KnownEntry.ChangedNote, "前提：低风险，原因是文件变了");
+    }
+
+    [Test("[门槛] 信任了所有端口的程序被替换后打开新端口：信任失效，低风险也要弹，并写明原因")]
+    public static void ThresholdTrustLost()
+    {
+        foreach (bool slow in new[] { false, true })
+        {
+            using var w = new World();
+            string program = new ProcInfo { Id = default, Name = "", Path = Environment.ProcessPath }.ProgramKey;
+            w.Settings.Trust.Add(new() { Program = program, Port = 0, Publisher = "A" });
+            using var gate = new ManualResetEventSlim(!slow);
+            w.Sig = () => { gate.Wait(8000); return B; };
+            using var m = w.Run();
+            w.Rows = [Row(8080)];
+            if (slow) { World.Wait(() => w.Alerts.Count == 1, "首次"); Assert.Equal("SilentLow", Decisions(w)); gate.Set(); }
+            World.Wait(() => w.Alerts.Any(a => a.Main.Signature.State == SignatureState.Valid), "最终");
+            var last = w.Alerts.Last();
+            Assert.Equal(AlertDecision.Popup, last.Decision, "slow=" + slow);
+            Assert.True(!last.Correction && last.Main.Risk.Level < RiskLevel.Medium && last.Reason!.Contains("信任时不同"), last.Reason ?? "没有原因");
+        }
+    }
+
+    [Test("[门槛] 监听范围从仅本机变成所有网卡（低风险，从没信任过）：要弹；一开始就监听所有网卡的不弹")]
+    public static void ThresholdWidened()
+    {
+        foreach (bool before in new[] { true, false })
+        {
+            using var w = new World { Sig = () => A };
+            using var m = w.Run();
+            if (before)
+            {
+                w.Rows = [Row(8080)];
+                World.Wait(() => w.Alerts.Count == 1, "本机端口");
+                Assert.Equal("SilentLow", Decisions(w));
+            }
+            w.Rows = [Row(8080, 0), Row(8080)];
+            World.Wait(() => w.Alerts.Any(a => a.Main.Scope == BindScope.AllInterfaces), "所有网卡");
+            var last = w.Alerts.Last();
+            Assert.Equal(before ? AlertDecision.Popup : AlertDecision.SilentLow, last.Decision, "before=" + before);
+            Assert.Equal(before, last.Reason?.Contains("监听范围比以前更大") == true, last.Reason ?? "没有原因");
+        }
+    }
+
+    [Test("[门槛] 没弹的低风险 UDP 再多，也不占用随后“留意”端口的限频次数")]
+    public static void ThresholdUdpEngine()
+    {
+        using var w = new World { Sig = () => A };
+        using var m = w.Run();
+        w.Rows = [.. Enumerable.Range(50000, 6).Select(p => Udp((ushort)p))];
+        World.Wait(() => w.Alerts.Count == 6, "低风险");
+        Assert.True(w.Alerts.All(a => a.Decision != AlertDecision.Popup), "低风险都不弹");
+        w.Rows = [Udp(54321)]; // 常见后门端口，仅本机 = 留意
+        World.Wait(() => w.Alerts.Count == 7, "留意");
+        Assert.Equal(AlertDecision.Popup, w.Alerts.Last().Decision);
+    }
+
+    [Test("[悬浮窗] 接真实监控流程：信任后放行；签名核实后升级也会更新")]
+    public static void BoardWithEngine()
+    {
+        using var w = new World();
+        using var gate = new ManualResetEventSlim();
+        w.Sig = () => { gate.Wait(8000); return UnsignedX; };
+        using var m = w.Run();
+        var board = new AlertBoard();
+        w.Rows = [Row(7000)];
+        World.Wait(() => w.Alerts.Count == 1, "首次");
+        board.Add(w.Alerts.Last(), m.Latest);
+        Assert.Equal(RiskResult.Checking, board.Current!.Main.Risk.Label);
+        gate.Set();
+        World.Wait(() => w.Alerts.Count == 2, "最终");
+        board.Add(w.Alerts.Last(), m.Latest);
+        Assert.Equal(RiskLevel.Medium, board.Current!.Main.Risk.Level, "快照还没更新时也不能退回旧结论");
+        World.Wait(() => m.Latest.Rows.Single().Risk.Level == RiskLevel.Medium, "快照");
+        m.AddTrust(TrustRule.For(m.Latest.Rows.Single(), false));
+        World.Wait(() => m.Latest.Rows.Single().Trusted, "信任");
+        board.Update(m.Latest);
+        Assert.Equal(AlertState.Trusted, board.State);
     }
 }

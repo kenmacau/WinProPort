@@ -287,6 +287,7 @@ public partial class MainWindow : Window
     {
         Detail.DataContext = Selected;
         Detail.Visibility = Selected is null ? Visibility.Collapsed : Visibility.Visible;
+        DetailScroll.ScrollToTop(); // 换一行后先看到风险，不停在上一行滚到的位置
     }
 
     private void Grid_RightDown(object sender, MouseButtonEventArgs e)
@@ -549,6 +550,7 @@ public partial class MainWindow : Window
         var s = _app.Settings;
         (s.ScanSeconds switch { 2 => Scan2, 5 => Scan5, _ => Scan1 }).IsChecked = true;
         SwNotify.IsChecked = s.Notifications;
+        (s.NotifyAllPorts ? NotifyAll : NotifyNotable).IsChecked = true;
         SwTray.IsChecked = s.CloseToTray;
         SwMini.IsChecked = s.MiniVisible;
         SwAuto.IsChecked = AutoStart.IsEnabled(Environment.ProcessPath!);
@@ -563,6 +565,13 @@ public partial class MainWindow : Window
     {
         if (_loading) return;
         _app.Settings.ScanSeconds = int.Parse((string)((RadioButton)sender).Tag);
+        _app.SaveSettings();
+    }
+
+    private void NotifyLevel_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _app.Settings.NotifyAllPorts = sender == NotifyAll;
         _app.SaveSettings();
     }
 
@@ -634,6 +643,14 @@ public partial class MainWindow : Window
         Grid.SetColumn(DetailRisk, narrow ? 0 : 1);
         Grid.SetRow(DetailRisk, narrow ? 1 : 0);
         DetailRisk.Margin = new(0, narrow ? 8 : 0, 14, 0);
+        // 又窄又矮：详情只有约 100 像素高，把风险移到程序名下面、路径上面，不用滚动就能看到
+        Panel host = narrow && low ? DetailInfo : DetailGrid;
+        if (DetailRisk.Parent != host)
+        {
+            ((Panel)DetailRisk.Parent).Children.Remove(DetailRisk);
+            host.Children.Insert(host == DetailInfo ? 1 : host.Children.Count, DetailRisk);
+        }
+        if (host == DetailInfo) DetailRisk.Margin = new(0, 1, 0, 4);
         ReasonScroll.MaxHeight = narrow ? double.PositiveInfinity : 112;
         ReasonScroll.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         DetailScroll.MaxHeight = low ? 112 : narrow ? 240 : double.PositiveInfinity;
@@ -694,17 +711,20 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_app.Exiting) return;
-        SavePlacement();
         var s = _app.Settings;
         bool quit = !s.CloseToTray;
         if (s.CloseToTray && !s.TrayHintShown)
         {
-            // 首次关闭：说明去向，并给出真正退出的选择
-            quit = !ConfirmDialog.Ask(this, "缩到系统托盘继续监控？", "关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有新端口时仍会提醒你。",
-                "要真正退出：右键托盘图标 → 退出。\n这个行为可以在“设置”里修改，此提示只显示一次。", "缩到托盘", false, "直接退出");
+            // 首次关闭：说明去向，并给出真正退出的选择。取消（Esc、Alt+F4）则窗口留着，下次关闭再问
+            bool? toTray = ConfirmDialog.Choose(this, "缩到系统托盘继续监控？", "关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有值得留意的新端口时仍会提醒你。",
+                "要真正退出：右键托盘图标 → 退出。\n这个行为可以在“设置”里修改。选了“缩到托盘”或“直接退出”后，此提示不再出现。", "缩到托盘", "直接退出");
+            if (_app.Exiting) return; // 提示开着时从托盘菜单退出了
+            if (toTray is null) { e.Cancel = true; return; }
+            quit = toTray == false;
             s.TrayHintShown = true;
             if (!quit) _app.HintTray();
         }
+        SavePlacement();
         _tick.Stop();
         _app.SaveSettings();
         // 缩到托盘时真正销毁窗口（监控在后台继续），把界面占用的内存还给系统；再次打开时重建

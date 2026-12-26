@@ -56,7 +56,7 @@ public partial class MiniWindow : Window
         Hide();
     }
 
-    public void Show(Stats s, AlertInfo? last, bool error)
+    public void Show(Stats s, AlertInfo? last, AlertState state, bool error)
     {
         string key = error || s.High > 0 ? "Bad" : s.New > 0 ? "Warn" : "Good";
         Dot.Fill = (Brush)FindResource(key);
@@ -69,7 +69,7 @@ public partial class MiniWindow : Window
             return;
         }
         var r = last.Main;
-        Line1.Text = $"{(r.Proto == Proto.Tcp ? "TCP" : "UDP")} {r.Port} · {r.Process.Name} · {r.Risk.Label}";
+        Line1.Text = $"{(r.Proto == Proto.Tcp ? "TCP" : "UDP")} {r.Port} · {r.Process.Name} · {state switch { AlertState.Trusted => "已信任", AlertState.Known => "已知", AlertState.Closed => r.Risk.Label + "（已关闭）", _ => r.Risk.Label }}";
         Line2.Text = $"{last.DetectedUtc.ToLocalTime():HH:mm:ss} 打开 · {AddressText.ScopeLabel(r.Scope)} · {r.Process.PathOrNote}";
     }
 }

@@ -40,6 +40,7 @@ public partial class App : Application
     private Stats _stats;
     private AlertInfo? _lastPopup;
     private readonly PopupBudget _budget = new();
+    private readonly AlertBoard _board = new();
     private readonly List<AlertInfo> _merged = [], _corrected = [];
     private DispatcherTimer? _mergeTimer, _correctTimer;
 
@@ -48,7 +49,6 @@ public partial class App : Application
     public HistoryStore History { get; }
     public PortMonitor Monitor { get; }
     public LoadOutcome SettingsOutcome { get; }
-    public AlertInfo? LastAlert { get; private set; }
     public bool Exiting { get; private set; }
     public static new App Current => (App)Application.Current;
 
@@ -128,6 +128,7 @@ public partial class App : Application
     {
         var snap = Monitor.Latest;
         _stats = Stats.From(snap.Rows);
+        _board.Update(snap);
         if (_main is { IsVisible: true } && _main.WindowState != WindowState.Minimized) _main.Sync(snap, _stats);
         UpdateSmall();
     }
@@ -136,24 +137,17 @@ public partial class App : Application
     {
         _wasError = Monitor.LastError != null;
         _tray.Update($"WinProPort 端口监控\n监听 {_stats.Listen} · 连接 {_stats.Connections}\n新增 {_stats.New} · 可疑 {_stats.High}", _stats.High > 0 || _stats.New > 0);
-        if (_mini is { IsVisible: true }) _mini.Show(_stats, LastAlert, _wasError);
+        if (_mini is { IsVisible: true }) _mini.Show(_stats, _board.Current, _board.State, _wasError);
     }
 
     private void OnAlert(AlertInfo a) => Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
     {
         var row = a.Main;
         Refresh(); // 先让界面出现这一行，再高亮
-        if (a.Settled && a.Decision != AlertDecision.Popup)
-        {
-            // 只是签名结果出来了：更新悬浮窗里的旧结论，不再提醒
-            if (LastAlert?.Main.Key == row.Key) LastAlert = a;
-        }
-        else if (a.Decision is not (AlertDecision.SilentKnown or AlertDecision.SilentTrusted or AlertDecision.SilentVerifying))
-        {
-            LastAlert = a;
-            // 被限频的 UDP 动态端口只保留“新”标记，不闪动，避免浏览器让界面一直闪
-            if (a.Decision != AlertDecision.SilentUdpBurst) _main?.MarkFresh(a.Rows);
-        }
+        _board.Add(a, Monitor.Latest);
+        // 只是签名结果出来了的不再高亮；被限频的 UDP 动态端口只保留“新”标记，不闪动，避免浏览器让界面一直闪
+        if (a.Decision is AlertDecision.Popup or AlertDecision.SilentLow or AlertDecision.SilentCooldown && (!a.Settled || a.Decision == AlertDecision.Popup))
+            _main?.MarkFresh(a.Rows);
         UpdateSmall();
         string proto = row.Proto == Proto.Tcp ? "TCP" : "UDP";
         bool sent = a.Decision == AlertDecision.Popup && Settings.Notifications && (a.Correction ? Correct(a) : Popup(a, proto));
@@ -162,7 +156,7 @@ public partial class App : Application
 
     private bool Popup(AlertInfo a, string proto)
     {
-        if (!_budget.TryTake(DateTime.UtcNow, a.Main.Risk.Level, a.Main.Risk.Provisional))
+        if (!_budget.TryTake(DateTime.UtcNow, a.Main.Risk.Level, a.Main.Risk.Provisional || a.Reason != null))
         {
             // 从发现第一条被合并的端口算起（等签名的时间也算在内），到截止时间就发出，不因后续端口而顺延
             _merged.Add(a);
@@ -267,7 +261,7 @@ public partial class App : Application
         {
             _mini ??= new(Settings, () => { SaveSettings(); _main?.LoadSettings(); }, ShowMain);
             _mini.Show();
-            _mini.Show(_stats, LastAlert, _wasError);
+            _mini.Show(_stats, _board.Current, _board.State, _wasError);
         }
         else _mini?.Hide();
         SaveSettings();

@@ -470,7 +470,7 @@ public static class LiveTests
         {
             var history = new HistoryStore(Path.Combine(dir, "h.jsonl"));
             var alerts = new System.Collections.Concurrent.ConcurrentQueue<AlertInfo>();
-            using (var m = new PortMonitor(dir, new(), history))
+            using (var m = new PortMonitor(dir, new() { NotifyAllPorts = true }, history))
             {
                 m.Alert += alerts.Enqueue;
                 m.Start();

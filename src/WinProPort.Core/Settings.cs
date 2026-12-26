@@ -6,6 +6,8 @@ public sealed class AppSettings
     public const double MinWidth = 760, MinHeight = 460;
     public int ScanSeconds { get; set; } = 1;
     public bool Notifications { get; set; } = true;
+    /// <summary>通知门槛：false 只弹“留意”以上（默认，旧设置文件没有这个字段时也是如此），true 弹全部新端口。</summary>
+    public bool NotifyAllPorts { get; set; }
     public bool CloseToTray { get; set; } = true;
     public bool TrayHintShown { get; set; }
     public bool MiniVisible { get; set; }

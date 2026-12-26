@@ -7,8 +7,9 @@ namespace WinProPort.Core;
 /// <param name="Reason">比风险规则更值得先说的原因：程序文件变了、信任失效等。</param>
 /// <param name="Settled">签名结果晚于首次告警，这是结果出来后的第二次事件。</param>
 /// <param name="Correction">首次已弹过通知，这次需要弹更正。</param>
+/// <param name="Version">判断时最新的快照编号；编号更大的快照才比 Rows 新。</param>
 public sealed record AlertInfo(IReadOnlyList<PortRow> Rows, DateTime DetectedUtc, AlertDecision Decision, string? Note,
-    string? Reason = null, bool Settled = false, bool Correction = false)
+    string? Reason = null, bool Settled = false, bool Correction = false, long Version = 0)
 {
     public PortRow Main => Rows[0];
 }
@@ -321,7 +322,24 @@ public sealed class PortMonitor : IDisposable
         catch (Exception e) { DiagLog.Write("告警处理失败：" + e); }
     }
 
-    private sealed record Verdict(bool Pending, AlertDecision Decision, IReadOnlyList<PortRow> Rows);
+    /// <param name="Decision">整组的结论。</param>
+    /// <param name="Each">每一行各自的结论。</param>
+    private sealed record Verdict(bool Pending, AlertDecision Decision, IReadOnlyList<AlertDecision> Each, string? Reason, IReadOnlyList<PortRow> Rows);
+
+    /// <summary>不论风险等级都要提醒的原因：文件身份有疑问、信任失效、监听范围变大。没有则为 null。</summary>
+    private string? SpecialReason(Entry e, SignatureInfo sig)
+    {
+        var known = e.Known!;
+        if (known.FileNote is { } fileNote) return fileNote;
+        if (e.Row!.Trusted) return null;
+        var raw = e.Key.Raw;
+        if (_settings.Trust.Exists(t => t.IsWider(e.Scope) && t.MatchesFile(raw.Proto, raw.LocalPort, e.Proc.ProgramKey, sig)))
+            return $"监听范围比信任时更大（现在是{AddressText.ScopeLabel(e.Scope)}），原来的信任不再适用";
+        if (known.IsKnown) return null;
+        if (sig.State != SignatureState.Pending && _settings.Trust.Exists(t => t.Targets(raw.Proto, raw.LocalPort, e.Proc.ProgramKey) && !t.MatchesFile(raw.Proto, raw.LocalPort, e.Proc.ProgramKey, sig)))
+            return (sig.State is SignatureState.AccessDenied or SignatureState.FileMissing ? "读不到程序文件，无法确认是否和信任时相同" : "程序文件和信任时不同") + "，原来的信任不再适用";
+        return _known.WidenedFrom(known) is { } from ? $"监听范围比以前更大（以前是{AddressText.ScopeLabel(from)}，现在是{AddressText.ScopeLabel(e.Scope)}）" : null;
+    }
 
     /// <param name="first">null 表示首次判断；否则是签名出结果之后的第二次判断。</param>
     private Verdict? Judge(List<Entry> group, DateTime detected, bool startup, bool quiet, Verdict? first)
@@ -329,6 +347,8 @@ public sealed class PortMonitor : IDisposable
         var rows = new List<PortRow>();
         var events = new List<HistoryEvent>();
         var notes = new List<string>();
+        var each = new List<AlertDecision>();
+        long version;
         var decision = AlertDecision.SilentKnown;
         string? reason = null;
         bool noise, pending;
@@ -337,6 +357,7 @@ public sealed class PortMonitor : IDisposable
             var now = DateTime.UtcNow;
             var sig = group[0].Proc.Signature; // 只取一次，保证整组用同一个结果判断
             pending = sig.State == SignatureState.Pending;
+            version = _version;
             if (startup) notes.Add("WinProPort 启动时发现，可能在未监控期间打开");
             // 同组可能共用一条已知记录，因此先全部核对，再逐个判断
             var notesBefore = group.ConvertAll(e => (e.Known!.FileNote, e.Known.Acked));
@@ -358,23 +379,24 @@ public sealed class PortMonitor : IDisposable
                     notes.Add("系统服务的动态端口变化，自动视为已知");
                     _republish |= Evaluate(e, sig);
                 }
-                if (known.FileNote is { } fileNote) reason ??= fileNote;
-                if (!e.Row!.Trusted && _settings.Trust.Exists(t => t.IsWider(e.Scope) && t.MatchesFile(raw.Proto, raw.LocalPort, e.Proc.ProgramKey, sig)))
-                    reason ??= $"监听范围比信任时更大（现在是{AddressText.ScopeLabel(e.Scope)}），原来的信任不再适用";
+                string? special = SpecialReason(e, sig);
+                reason ??= special;
 
-                AlertDecision Ask() => _policy.Decide(now, raw.Proto, raw.LocalPort, e.Proc.ProgramKey, known, e.Row!.Trusted, e.Row.Risk.Level, pending);
+                AlertDecision Ask() => _policy.Decide(now, raw.Proto, raw.LocalPort, e.Proc.ProgramKey, known, e.Row!.Trusted, e.Row.Risk.Level, pending, _settings.NotifyAllPorts, special != null);
                 AlertDecision d;
                 if (first is null)
                     // 上次运行时已经提醒过、至今仍开着的端口，重启本程序不再弹一遍
                     d = startup && known.LastAlertUtc != null ? AlertDecision.SilentCooldown : Ask();
-                else if (e.Row.Trusted) d = AlertDecision.SilentTrusted;
+                else if (e.Row!.Trusted) d = AlertDecision.SilentTrusted;
                 else if (doubtful.Contains(known)) d = Ask();
                 else if (first.Decision == AlertDecision.Popup)
-                    d = e.Row.Risk.Level >= RiskLevel.Medium && e.Row.Risk.Level > first.Rows[i].Risk.Level ? AlertDecision.Popup : AlertDecision.SilentSettled;
+                    d = (e.Row.Risk.Level >= RiskLevel.Medium && e.Row.Risk.Level > first.Rows[i].Risk.Level) || (special != null && first.Reason is null) ? AlertDecision.Popup : AlertDecision.SilentSettled;
                 else
-                    d = first.Decision == AlertDecision.SilentUdpBurst && e.Row.Risk.Level == RiskLevel.High ? Ask() : AlertDecision.SilentSettled;
-                if (d == AlertDecision.Popup || i == 0) decision = d;
-                rows.Add(e.Row);
+                    // 首次因为等级（当时还是临时的）没弹：现在达到“留意”或发现特别原因，就补上首次通知
+                    d = first.Each[i] is AlertDecision.SilentLow or AlertDecision.SilentUdpBurst && AlertPolicy.IsNotable(e.Row.Risk.Level, special != null) ? Ask() : AlertDecision.SilentSettled;
+                each.Add(d);
+                if (i == 0 || d == AlertDecision.Popup || (d == AlertDecision.SilentLow && decision != AlertDecision.Popup)) decision = d;
+                rows.Add(e.Row!);
             }
             noise = group.TrueForAll(IsSystemUdpNoise);
             if (reason != null) notes.Add(reason);
@@ -391,8 +413,8 @@ public sealed class PortMonitor : IDisposable
         }
         _wake.Set(); // 立刻重扫一次，把签名/风险结果推给界面
         if (!noise) Log(events);
-        Alert?.Invoke(new(rows, detected, decision, notes.Count == 0 ? null : string.Join("；", notes), reason, first != null, first?.Decision == AlertDecision.Popup && decision == AlertDecision.Popup));
-        return new(pending, decision, rows);
+        Alert?.Invoke(new(rows, detected, decision, notes.Count == 0 ? null : string.Join("；", notes), reason, first != null, first?.Decision == AlertDecision.Popup && decision == AlertDecision.Popup, version));
+        return new(pending, decision, each, reason, rows);
     }
 
     private void CheckSignature(ProcInfo p)

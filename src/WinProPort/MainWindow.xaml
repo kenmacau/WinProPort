@@ -164,15 +164,15 @@
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto">
-                            <Grid>
+                            <Grid x:Name="DetailGrid">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition x:Name="DetailRiskCol" Width="4*" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <StackPanel Margin="0,0,16,0">
+                            <StackPanel x:Name="DetailInfo" Margin="0,0,16,0">
                                 <StackPanel.Resources>
                                     <Style TargetType="TextBlock"><Setter Property="FontSize" Value="12.5" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Margin" Value="0,2,0,0" /></Style>
                                 </StackPanel.Resources>
                                 <DockPanel Margin="0,0,0,3"><Image Style="{StaticResource RowIcon}" Source="{Binding Icon}" Width="24" Height="24" Margin="0,0,9,0" /><TextBlock VerticalAlignment="Center" FontSize="14"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" 占用 " Foreground="{StaticResource Muted}" /><Run Text="{Binding Proto, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding Port, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock></DockPanel>
-                                <TextBlock><Run Text="路径  " Foreground="{StaticResource Muted}" /><Run Text="{Binding PathText, Mode=OneWay}" /></TextBlock>
+                                <TextBlock ToolTip="{Binding PathText}"><Run Text="路径  " Foreground="{StaticResource Muted}" /><Run Text="{Binding PathText, Mode=OneWay}" /></TextBlock>
                                 <TextBlock><Run Text="父进程  " Foreground="{StaticResource Muted}" /><Run Text="{Binding Parent, Mode=OneWay}" /></TextBlock>
                                 <TextBlock><Run Text="发布者  " Foreground="{StaticResource Muted}" /><Run Text="{Binding Publisher, Mode=OneWay}" /></TextBlock>
                                 <TextBlock Visibility="{Binding HasServices, Converter={StaticResource Vis}}" MaxHeight="50" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServicesDetail}"><Run Text="Windows 服务  " Foreground="{StaticResource Muted}" /><Run Text="{Binding ServicesDetail, Mode=OneWay}" /></TextBlock>
@@ -311,6 +311,14 @@
                             <StackPanel><TextBlock Text="扫描间隔" /><TextBlock Text="推荐 1 秒。间隔更长会更晚发现新端口，也更容易漏掉短命端口。" Style="{StaticResource Sub}" TextWrapping="Wrap" /></StackPanel>
                         </DockPanel>
                         <CheckBox x:Name="SwNotify" Checked="Switch_Click" Unchecked="Switch_Click"><StackPanel><TextBlock Text="新端口弹 Windows 通知" /><TextBlock Text="关闭后仍会高亮并写入历史" Style="{StaticResource Sub}" /></StackPanel></CheckBox>
+                        <DockPanel Margin="0,6" IsEnabled="{Binding IsChecked, ElementName=SwNotify}">
+                            <DockPanel.Style><Style TargetType="DockPanel"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger></Style.Triggers></Style></DockPanel.Style>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <RadioButton x:Name="NotifyNotable" GroupName="notify" Style="{StaticResource Chip}" Content="“留意”以上" Checked="NotifyLevel_Checked" />
+                                <RadioButton x:Name="NotifyAll" GroupName="notify" Style="{StaticResource Chip}" Content="全部新端口" Checked="NotifyLevel_Checked" Margin="0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0"><TextBlock Text="哪些新端口弹通知" /><TextBlock Text="没弹通知的仍会高亮并写入历史。程序文件被替换、信任失效、监听范围变大时，不论等级都会弹。" Style="{StaticResource Sub}" TextWrapping="Wrap" /></StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="18,12" Margin="0,0,20,12">

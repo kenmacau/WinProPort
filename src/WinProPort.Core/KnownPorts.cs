@@ -125,6 +125,15 @@ public sealed class KnownPorts
         return e;
     }
 
+    /// <summary>同一程序、同一端口以前只在更小的范围监听过时，返回以前的最大范围；否则为 null。同一次扫描里一起出现的不算变大。</summary>
+    public BindScope? WidenedFrom(KnownEntry e)
+    {
+        BindScope? widest = null;
+        foreach (var s in Enum.GetValues<BindScope>())
+            if (s != e.Scope && Find(e.Key with { Scope = s }) is { } old && old.FirstSeenUtc < e.FirstSeenUtc) widest = s;
+        return widest < e.Scope ? widest : null;
+    }
+
     public void Remove(KnownKey k) { if (_map.Remove(k)) Dirty = true; }
 
     public void SetBaseline(DateTime now) { BaselineUtc = now; Dirty = true; }

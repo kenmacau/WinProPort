@@ -53,9 +53,12 @@ public static class RegressionTests
 
         public void Stop(Process p) { p.Kill(); p.WaitForExit(); }
 
-        public PortMonitor Monitor()
+        /// <param name="all">通知门槛选“全部新端口”。旧代码没有这个设置，本来就全部弹。</param>
+        public PortMonitor Monitor(bool all = false)
         {
-            var m = new PortMonitor(Data, new(), History);
+            var settings = new AppSettings();
+            if (all) typeof(AppSettings).GetProperty("NotifyAllPorts")?.SetValue(settings, true);
+            var m = new PortMonitor(Data, settings, History);
             m.Alert += a => { if (a.Main.Port == Port) Alerts.Enqueue(a); };
             m.Start();
             return m;
@@ -89,7 +92,7 @@ public static class RegressionTests
     {
         using var s = new Sandbox();
         s.Grow(1_500_000_000);
-        using var m = s.Monitor();
+        using var m = s.Monitor(all: true);
         Thread.Sleep(2500);
         s.Listen(60);
         Assert.True(Sandbox.Wait(() => s.Alerts.Any(a => a.Decision == Popup), 4000), "应及时告警");
@@ -108,7 +111,7 @@ public static class RegressionTests
     {
         using var s = new Sandbox();
         s.Grow(1_500_000_000);
-        using var m = s.Monitor();
+        using var m = s.Monitor(all: true);
         Thread.Sleep(2500);
         var p = s.Listen(60);
         Assert.True(Sandbox.Wait(() => s.Alerts.Any(a => a.Decision == Popup), 4000), "应及时告警");
