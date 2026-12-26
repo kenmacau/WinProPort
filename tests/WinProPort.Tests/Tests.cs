@@ -403,6 +403,17 @@ public static class StorageTests
         all = h.Read();
         Assert.True(all.Count is > 50 and <= 100, "条数应受限，实际 " + all.Count);
         Assert.Equal((ushort)1299, all[^1].Port!.Value, "最新的必须保留");
+        Assert.Equal((ushort)1299, h.ReadLatest(5)[^1].Port!.Value); Assert.Equal(5, h.ReadLatest(5).Count);
+    });
+
+    [Test("历史：按时间范围读取，边界包含起点、不含终点")]
+    public static void HistoryRange() => InTemp(d =>
+    {
+        var h = new HistoryStore(Path.Combine(d, "h.jsonl"));
+        var t = new DateTime(2026, 1, 1, 3, 0, 0, DateTimeKind.Utc);
+        h.Append([.. new[] { -0.5, 0, 0.5, 3599.9, 3600, 3600.5 }.Select((s, i) => new HistoryEvent { TimeUtc = t.AddSeconds(s), Kind = EventKind.Opened, Port = (ushort)(i + 1) })]);
+        Assert.Equal("2,3,4", string.Join(',', h.Read(t, t.AddHours(1)).Select(e => e.Port)));
+        Assert.Equal(6, h.Read().Count);
     });
 
     [Test("CSV：转义与公式注入防护")]

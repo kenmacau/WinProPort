@@ -135,6 +135,11 @@ public sealed class PortMonitor : IDisposable
             {
                 if (!_entries.Remove(k, out var e) || !k.Listener) continue;
                 if (e.Known is { } known) known.LastSeenUtc = now;
+                if (IsSystemUdpNoise(e))
+                {
+                    if (e.Known is { Baseline: false } k2) _known.Remove(k2.Key);
+                    continue;
+                }
                 events.Add(ToEvent(e.Row!, EventKind.Closed, now, "持续 " + Duration(now - e.Opened)));
             }
             foreach (var k in added)
@@ -289,6 +294,7 @@ public sealed class PortMonitor : IDisposable
             var rows = new List<PortRow>();
             var events = new List<HistoryEvent>();
             var decision = AlertDecision.SilentKnown;
+            bool noise;
             string? note = startup ? "WinProPort 启动时发现，可能在未监控期间打开" : null;
             lock (_gate)
             {
@@ -309,10 +315,11 @@ public sealed class PortMonitor : IDisposable
                     rows.Add(e.Row!);
                 }
                 _known.Dirty = true;
+                noise = group.TrueForAll(IsSystemUdpNoise);
                 foreach (var row in rows) events.Add(ToEvent(row, EventKind.Opened, detected, note) with { Alerted = decision == AlertDecision.Popup });
             }
             _wake.Set(); // 立刻重扫一次，把签名/风险结果推给界面
-            Log(events);
+            if (!noise) Log(events);
             Alert?.Invoke(new(rows, detected, decision, note));
         }
         catch (Exception e) { DiagLog.Write("告警处理失败：" + e); }
@@ -327,6 +334,12 @@ public sealed class PortMonitor : IDisposable
         && (e.Proc.Services.Count > 0 || RiskEngine.IsSystemName(e.Proc.Name)) && RiskEngine.IsInSystemLocation(e.Proc.Name, p)
         && e.Row!.Signature.State == SignatureState.Valid && e.Row.Risk.Level <= RiskLevel.Low
         && _known.HasBaselineDynamicPort(e.Key.Raw.Proto, e.Scope, e.Proc.ProgramKey);
+
+    /// <summary>
+    /// DNS 客户端等系统服务每小时会换上千个临时 UDP 端口。身份已核实的这类端口不写历史，
+    /// 否则几小时就会把真正有用的记录挤掉。界面里仍然能看到它们。
+    /// </summary>
+    private bool IsSystemUdpNoise(Entry e) => e.Key.Raw.Proto == Proto.Udp && e.Row != null && IsServiceDynamicPort(e);
 
     private void SignatureLoop()
     {

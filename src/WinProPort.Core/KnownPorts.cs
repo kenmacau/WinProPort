@@ -53,6 +53,8 @@ public sealed class KnownPorts
         return e;
     }
 
+    public void Remove(KnownKey k) { if (_map.Remove(k)) Dirty = true; }
+
     public void SetBaseline(DateTime now) { BaselineUtc = now; Dirty = true; }
 
     public void Clear() { _map.Clear(); BaselineUtc = null; Dirty = true; }

@@ -420,7 +420,7 @@ public partial class MainWindow : Window
 
     private async void LoadRecent()
     {
-        var recent = await Task.Run(() => _app.History.Read().TakeLast(MaxRecent).ToList());
+        var recent = await Task.Run(() => _app.History.ReadLatest(MaxRecent));
         _events.Clear();
         for (int i = recent.Count - 1; i >= 0; i--) _events.Add(new(recent[i]));
         NoEvents.Visibility = _events.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -431,7 +431,9 @@ public partial class MainWindow : Window
         foreach (var e in events.TakeLast(MaxRecent)) _events.Insert(0, new(e));
         while (_events.Count > MaxRecent) _events.RemoveAt(_events.Count - 1);
         NoEvents.Visibility = Visibility.Collapsed;
-        if (TimePage.IsVisible && _rangeStart.AddHours(_rangeHours) > DateTime.Now) LoadRange();
+        if (!TimePage.IsVisible || _rangeStart.AddHours(_rangeHours) <= DateTime.Now) return;
+        foreach (var e in events) _range.Insert(0, new(e)); // 增量追加，不重读文件
+        ShowRange();
     }
 
     private void SetRange(DateTime start, int hours)
@@ -512,7 +514,7 @@ public partial class MainWindow : Window
         var trust = _app.Monitor.TrustRules();
         TrustList.ItemsSource = trust;
         NoTrust.Visibility = trust.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        DataText.Text = $"所有数据只保存在本机：{_app.DataDir}\n历史最多保留约 20000 条（12 MB），超出后自动丢弃最旧的部分。历史只记录监听端口的打开和关闭，不记录每条网络连接。";
+        DataText.Text = $"所有数据只保存在本机：{_app.DataDir}\n历史最多保留约 10 万条（40 MB），超出后自动丢弃最旧的部分。历史只记录监听端口的打开和关闭，不记录每条网络连接，也不记录系统服务频繁更换的临时 UDP 端口。";
         _loading = was;
     }
 

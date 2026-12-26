@@ -31,7 +31,7 @@ public sealed record HistoryEvent
 }
 
 /// <summary>事件历史，每行一个 JSON。超过条数或大小上限时丢弃最旧的四分之一。坏行跳过，不影响其他记录。</summary>
-public sealed class HistoryStore(string file, int maxEvents = 20000, long maxBytes = 12L << 20)
+public sealed class HistoryStore(string file, int maxEvents = 100000, long maxBytes = 40L << 20)
 {
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -72,17 +72,41 @@ public sealed class HistoryStore(string file, int maxEvents = 20000, long maxByt
 
     private void Trim()
     {
-        var lines = File.ReadAllLines(file);
-        int keep = Math.Min(lines.Length * 3 / 4, maxEvents * 3 / 4);
+        int keep = Math.Min(_count * 3 / 4, maxEvents * 3 / 4);
         string tmp = file + ".tmp";
-        File.WriteAllLines(tmp, lines[^keep..]);
+        File.WriteAllLines(tmp, File.ReadLines(file).Skip(_count - keep)); // 流式复制，不把整个文件读进内存
         File.Move(tmp, file, true);
         _count = keep;
+    }
+
+    private const string TimePrefix = "{\"TimeUtc\":\"", SortableSecond = "yyyy-MM-ddTHH:mm:ss";
+
+    /// <summary>只读文件末尾，取最近的若干条。</summary>
+    public List<HistoryEvent> ReadLatest(int count)
+    {
+        lock (_gate)
+        {
+            try
+            {
+                if (!File.Exists(file)) return [];
+                using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                fs.Seek(-Math.Min(fs.Length, count * 1024L), SeekOrigin.End);
+                using var reader = new StreamReader(fs);
+                var list = new List<HistoryEvent>();
+                while (reader.ReadLine() is { } line)
+                    try { if (JsonSerializer.Deserialize<HistoryEvent>(line, Json) is { } e) list.Add(e); }
+                    catch (JsonException) { } // 第一行多半是半截
+                return list.Count > count ? list[^count..] : list;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { DiagLog.Write("读历史失败：" + e.Message); return []; }
+        }
     }
 
     public List<HistoryEvent> Read(DateTime? fromUtc = null, DateTime? toUtc = null)
     {
         var list = new List<HistoryEvent>();
+        // 每行以 {"TimeUtc":"ISO 时间" 开头，先按文字比较到秒级，不在范围内的行不必解析
+        string? lo = fromUtc?.ToString(SortableSecond), hi = toUtc?.ToString(SortableSecond);
         lock (_gate)
         {
             if (!File.Exists(file)) return list;
@@ -91,6 +115,11 @@ public sealed class HistoryStore(string file, int maxEvents = 20000, long maxByt
                 foreach (var line in File.ReadLines(file))
                 {
                     if (line.Length < 2) continue;
+                    if (line.Length > 32 && line.StartsWith(TimePrefix, StringComparison.Ordinal))
+                    {
+                        var t = line.AsSpan(TimePrefix.Length, 19);
+                        if ((lo != null && t.CompareTo(lo, StringComparison.Ordinal) < 0) || (hi != null && t.CompareTo(hi, StringComparison.Ordinal) > 0)) continue;
+                    }
                     HistoryEvent? e;
                     try { e = JsonSerializer.Deserialize<HistoryEvent>(line, Json); }
                     catch (JsonException) { continue; }
