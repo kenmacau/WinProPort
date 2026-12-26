@@ -6,11 +6,11 @@ namespace WinProPort.Core;
 
 /// <summary>
 /// Authenticode 校验：先验内嵌签名，再查系统目录签名（多数 Windows 自带程序只有目录签名）。
-/// 全程只用本地缓存，不做联网吊销检查。结果按 路径+大小+修改时间 缓存，文件被替换会重新校验。
+/// 全程只用本地缓存，不做联网吊销检查。结果按 路径+大小+修改时间+变更时间 缓存，文件被替换会重新校验。
 /// </summary>
 public sealed unsafe class SignatureChecker
 {
-    private readonly record struct FileKey(string Path, long Size, long Modified);
+    private readonly record struct FileKey(string Path, long Size, long Modified, long Changed);
     private readonly ConcurrentDictionary<FileKey, Lazy<SignatureInfo>> _cache = new();
     private const int NoSignature = unchecked((int)0x800B0100), SubjectFormUnknown = unchecked((int)0x800B0003),
         ProviderUnknown = unchecked((int)0x800B0001), BadDigest = unchecked((int)0x80096010),
@@ -24,12 +24,27 @@ public sealed unsafe class SignatureChecker
         {
             var f = new FileInfo(path);
             if (!f.Exists) return new(SignatureState.FileMissing);
-            key = new(path.ToLowerInvariant(), f.Length, f.LastWriteTimeUtc.Ticks);
+            key = new(path.ToLowerInvariant(), f.Length, f.LastWriteTimeUtc.Ticks, ChangeTime(path));
         }
         catch (UnauthorizedAccessException) { return new(SignatureState.AccessDenied); }
         catch (IOException) { return new(SignatureState.FileMissing); }
         if (_cache.Count > 2000) _cache.Clear();
-        return _cache.GetOrAdd(key, _ => new(() => Verify(path))).Value;
+        var result = _cache.GetOrAdd(key, _ => new(() => Verify(path))).Value;
+        // 没读到文件可能只是暂时被占用，不缓存，下次重试
+        if (result.State is SignatureState.AccessDenied or SignatureState.FileMissing) _cache.TryRemove(key, out _);
+        return result;
+    }
+
+    /// <summary>文件系统维护的变更时间：替换文件后把“修改时间”改回去也骗不过它。读不到时返回 0。</summary>
+    private static long ChangeTime(string path)
+    {
+        try
+        {
+            using var h = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            long* info = stackalloc long[5]; // FILE_BASIC_INFO：创建、访问、写入、变更、属性
+            return Native.GetFileInformationByHandleEx(h, 0, info, 40) ? info[3] : 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
     }
 
     private static SignatureInfo Verify(string path)

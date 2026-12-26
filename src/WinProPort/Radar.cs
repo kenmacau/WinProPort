@@ -20,6 +20,7 @@ public sealed class Radar : FrameworkElement
     private static readonly Dictionary<string, Brush> Colors = new()
     {
         ["High"] = B(255, 92, 108), ["Medium"] = B(255, 181, 71), ["Low"] = B(110, 168, 254), ["Normal"] = B(61, 220, 151), ["Trusted"] = B(120, 136, 160),
+        ["Checking"] = B(200, 210, 225),
     };
 
     private readonly DispatcherTimer _timer;

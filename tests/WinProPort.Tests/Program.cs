@@ -28,11 +28,20 @@ public static class Program
     {
         // 测试需要一个“自己启动的、可以安全结束的进程”，用自身的睡眠模式充当
         if (args is ["--sleep", var s]) { Thread.Sleep(int.Parse(s) * 1000); return 0; }
+        // 充当“被监控的程序”：只监听 127.0.0.1，不会触发防火墙询问框
+        if (args is ["--listen", var port, var secs])
+        {
+            using var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, int.Parse(port));
+            l.Start();
+            Thread.Sleep(int.Parse(secs) * 1000);
+            return 0;
+        }
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         int pass = 0, fail = 0;
         foreach (var m in Assembly.GetExecutingAssembly().GetTypes().SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public)))
         {
             if (m.GetCustomAttribute<TestAttribute>() is not { } t) continue;
+            if (args is ["--only", var only] && m.DeclaringType!.Name != only) continue;
             try { m.Invoke(null, null); pass++; Console.WriteLine($"  通过  {m.DeclaringType!.Name}: {t.Name}"); }
             catch (TargetInvocationException e) { fail++; Console.WriteLine($"  失败  {m.DeclaringType!.Name}: {t.Name}\n        {e.InnerException}"); }
         }

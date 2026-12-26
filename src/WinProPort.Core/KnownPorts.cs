@@ -2,6 +2,19 @@ namespace WinProPort.Core;
 
 public sealed record KnownKey(Proto Proto, ushort Port, BindScope Scope, string Program);
 
+/// <summary>核对“这次打开端口的程序文件”和“上次记录的”是否同一个。</summary>
+public enum FileCheck
+{
+    /// <summary>签名还没查完，不下结论。</summary>
+    Pending,
+    Same,
+    /// <summary>以前没有记录（新端口、旧版数据），这次补记。</summary>
+    Recorded,
+    Changed,
+    /// <summary>读不到文件，无法确认是否相同。</summary>
+    Unverifiable,
+}
+
 public sealed class KnownEntry
 {
     public Proto Proto { get; set; }
@@ -14,7 +27,66 @@ public sealed class KnownEntry
     public bool Baseline { get; set; }
     /// <summary>用户已确认，或属于基线：不再算“新增”，也不再弹通知。</summary>
     public bool Acked { get; set; }
-    public KnownKey Key => new(Proto, Port, Scope, Program);
+    /// <summary>程序文件的身份：签名有效时记发布者，否则记 SHA256。都为空表示还没记录（旧版数据或签名未查完）。</summary>
+    public string? Publisher { get; set; }
+    public string? Sha256 { get; set; }
+    /// <summary>记录时就读不到文件；以后仍读不到不算变化。</summary>
+    public bool Unreadable { get; set; }
+    /// <summary>文件身份有疑问的说明；用户确认后清除。</summary>
+    public string? FileNote { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public KnownKey Key => new(Proto, Port, Scope, Program);
+    /// <summary>用户认可且文件身份没有疑问，才算真正“已知”。</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsKnown => Acked && FileNote is null;
+
+    public const string ChangedNote = "程序文件和上次不同";
+    public const string UnreadableNote = "读不到程序文件，无法确认是否和上次相同";
+    public const string LateNote = "上次没能读到程序文件，无法确认是否和这次相同";
+
+    private static bool Readable(SignatureInfo s) => s.State == SignatureState.Valid || (s.State is SignatureState.Unsigned or SignatureState.Invalid && s.Sha256 != null);
+
+    private void Record(SignatureInfo s)
+    {
+        Unreadable = !Readable(s);
+        Publisher = s.State == SignatureState.Valid ? s.Publisher ?? "" : null;
+        Sha256 = Unreadable || Publisher != null ? null : s.Sha256;
+    }
+
+    /// <summary>用这次的签名结果核对文件身份，并更新记录。同一发布者的升级算同一个程序。</summary>
+    public FileCheck CheckFile(SignatureInfo s)
+    {
+        if (s.State == SignatureState.Pending) return FileCheck.Pending;
+        if (s.State == SignatureState.NotApplicable) return FileCheck.Same; // 内核或已退出的进程，没有文件可比
+        bool recorded = Publisher != null || Sha256 != null;
+        if (!Readable(s))
+        {
+            if (!recorded) { Unreadable = true; return FileCheck.Recorded; }
+            if (FileNote is null) (FileNote, LastAlertUtc) = (UnreadableNote, null);
+            return FileCheck.Unverifiable;
+        }
+        if (!recorded)
+        {
+            bool doubt = Unreadable && Acked && s.State != SignatureState.Valid;
+            Record(s);
+            if (!doubt) return FileCheck.Recorded;
+            (Acked, FileNote, LastAlertUtc) = (false, LateNote, null);
+            return FileCheck.Unverifiable;
+        }
+        if (s.State == SignatureState.Valid ? Publisher == (s.Publisher ?? "") : Sha256 == s.Sha256)
+        {
+            if (FileNote == UnreadableNote) FileNote = null; // 又读到了，确实没变
+            return FileCheck.Same;
+        }
+        Record(s);
+        (Acked, Baseline, FileNote, LastAlertUtc) = (false, false, ChangedNote, null);
+        return FileCheck.Changed;
+    }
+
+    /// <summary>用户确认：以当前文件为准。签名未查完时先不动身份，查完后照常核对。</summary>
+    public void Acknowledge(SignatureInfo s)
+    {
+        (Acked, FileNote) = (true, null);
+        if (s.State is not (SignatureState.Pending or SignatureState.NotApplicable)) Record(s);
+    }
 }
 
 public sealed class KnownData

@@ -94,7 +94,7 @@ public sealed record SignatureInfo(SignatureState State, string? Publisher = nul
     public string Label => State switch
     {
         SignatureState.Valid => Publisher ?? "已签名",
-        SignatureState.Pending => "正在检查签名…",
+        SignatureState.Pending => "签名检查中",
         SignatureState.Unsigned => "未签名",
         SignatureState.Invalid => "签名无效" + (Publisher is null ? "" : $"（自称 {Publisher}）"),
         SignatureState.AccessDenied => "需要管理员权限",
@@ -118,7 +118,18 @@ public sealed class ProcInfo
     public string PathOrNote => Path ?? PathNote;
 
     private volatile SignatureInfo _sig = SignatureInfo.Pending;
-    public SignatureInfo Signature { get => _sig; set => _sig = value; }
+    private readonly TaskCompletionSource _checked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public SignatureInfo Signature
+    {
+        get => _sig;
+        set
+        {
+            _sig = value;
+            if (value.State != SignatureState.Pending) _checked.TrySetResult();
+        }
+    }
+    /// <summary>签名有结果时完成。</summary>
+    public Task SignatureReady => _checked.Task;
 
     /// <summary>信任/基线用的程序标识：优先完整路径，读不到时退回程序名。</summary>
     public string ProgramKey => (Path ?? "name:" + Name).ToLowerInvariant();
@@ -131,10 +142,15 @@ public sealed record ServiceRef(string Name, string DisplayName)
 
 public sealed record RiskReason(string Text, int Weight);
 
-public sealed record RiskResult(RiskLevel Level, int Score, IReadOnlyList<RiskReason> Reasons)
+/// <param name="Provisional">签名还没查完，等级只是目前已知的下限，不能当作结论展示。</param>
+public sealed record RiskResult(RiskLevel Level, int Score, IReadOnlyList<RiskReason> Reasons, bool Provisional = false)
 {
     public static readonly RiskResult None = new(RiskLevel.Normal, 0, []);
-    public string Label => LabelOf(Level);
+    public const string Checking = "签名检查中";
+    public string Label => LabelOf(Level, Provisional);
+    /// <summary>签名未出结果时：已达“留意”以上照实说并注明还在检查，其余只说检查中，不说“正常”或“低”。</summary>
+    public static string LabelOf(RiskLevel l, bool provisional) =>
+        !provisional ? LabelOf(l) : l >= RiskLevel.Medium ? $"{LabelOf(l)}（{Checking}）" : Checking;
     public static string LabelOf(RiskLevel l) => l switch
     {
         RiskLevel.High => "可疑",

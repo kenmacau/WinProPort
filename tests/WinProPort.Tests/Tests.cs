@@ -197,14 +197,14 @@ public static class PolicyTests
         Assert.True(TrustRule.CanTrust(Proc(@"C:\a.exe")) && TrustRule.CanTrust(Proc(null, pid: 4)), "有路径或内核可信任");
         Assert.True(!TrustRule.CanTrust(Proc(null)) && !TrustRule.CanTrust(Proc(null, true)), "身份无法核实不可信任");
         var signed = new TrustRule { Program = "p", Port = 80, Publisher = "A" };
-        Assert.True(signed.Matches(Proto.Tcp, 80, "p", new(SignatureState.Valid, "A")), "应匹配");
-        Assert.True(!signed.Matches(Proto.Tcp, 80, "p", new(SignatureState.Valid, "B")), "发布者变了");
-        Assert.True(!signed.Matches(Proto.Tcp, 80, "p", new(SignatureState.Unsigned, Sha256: "X")), "变成未签名");
-        Assert.True(!signed.Matches(Proto.Tcp, 80, "p", SignatureInfo.Pending), "未核实完不算信任");
-        Assert.True(!signed.Matches(Proto.Udp, 80, "p", new(SignatureState.Valid, "A")), "协议不同");
+        Assert.True(signed.Matches(Proto.Tcp, 80, BindScope.Loopback, "p", new(SignatureState.Valid, "A")), "应匹配");
+        Assert.True(!signed.Matches(Proto.Tcp, 80, BindScope.Loopback, "p", new(SignatureState.Valid, "B")), "发布者变了");
+        Assert.True(!signed.Matches(Proto.Tcp, 80, BindScope.Loopback, "p", new(SignatureState.Unsigned, Sha256: "X")), "变成未签名");
+        Assert.True(!signed.Matches(Proto.Tcp, 80, BindScope.Loopback, "p", SignatureInfo.Pending), "未核实完不算信任");
+        Assert.True(!signed.Matches(Proto.Udp, 80, BindScope.Loopback, "p", new(SignatureState.Valid, "A")), "协议不同");
         var hash = new TrustRule { Program = "p", Port = 0, Sha256 = "X" };
-        Assert.True(hash.Matches(Proto.Udp, 999, "p", new(SignatureState.Unsigned, Sha256: "X")), "Port=0 匹配所有端口");
-        Assert.True(!hash.Matches(Proto.Udp, 999, "p", new(SignatureState.Unsigned, Sha256: "Y")), "文件被替换");
+        Assert.True(hash.Matches(Proto.Udp, 999, BindScope.Loopback, "p", new(SignatureState.Unsigned, Sha256: "X")), "Port=0 匹配所有端口");
+        Assert.True(!hash.Matches(Proto.Udp, 999, BindScope.Loopback, "p", new(SignatureState.Unsigned, Sha256: "Y")), "文件被替换");
     }
 
     [Test("已知端口表有容量上限，优先保留基线")]
@@ -314,7 +314,7 @@ public static class FirewallTests
         Assert.Equal(null, Firewall.ParseRegistryRule(ok.Replace("Active=TRUE", "Active=FALSE")));
         Assert.Equal(null, Firewall.ParseRegistryRule(ok.Replace("LPort=8080", "LPort=1")));
         Assert.Equal(null, Firewall.ParseRegistryRule(ok.Replace("Name=WinProPort_Block_TCP_8080", "Name=Other")));
-        Assert.True(Firewall.ReadOwnRules().Count >= 0, "只读查询不应抛异常");
+        Assert.True(Firewall.ReadOwnRules() is not null, "只读查询应成功");
     }
 }
 
@@ -385,7 +385,7 @@ public static class StorageTests
     public static void Normalize()
     {
         var v = new AppSettings { ScanSeconds = -7, WindowWidth = double.NaN, WindowHeight = 1, Trust = null! }.Normalize();
-        Assert.Equal(1, v.ScanSeconds); Assert.Equal(1320.0, v.WindowWidth); Assert.Equal(620.0, v.WindowHeight); Assert.Equal(0, v.Trust.Count);
+        Assert.Equal(1, v.ScanSeconds); Assert.Equal(1320.0, v.WindowWidth); Assert.Equal(AppSettings.MinHeight, v.WindowHeight); Assert.Equal(0, v.Trust.Count);
     }
 
     [Test("历史：坏行跳过、半截行不影响新记录、容量有上限")]

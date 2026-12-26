@@ -6,6 +6,13 @@ using System.Windows.Threading;
 
 namespace WinProPort;
 
+/// <summary>设置页“已封锁的端口”里的一项。</summary>
+public sealed record BlockedVm(FirewallRule Rule, string Users)
+{
+    public string Title => $"{(Rule.Proto == Proto.Tcp ? "TCP" : "UDP")} {Rule.Port}";
+    public string UnblockName => $"解封 {Title}";
+}
+
 /// <summary>历史事件的展示包装。</summary>
 public sealed class EventVm(HistoryEvent e)
 {
@@ -15,11 +22,11 @@ public sealed class EventVm(HistoryEvent e)
     public string Time => Local.Date == DateTime.Today ? Local.ToString("HH:mm:ss") : Local.ToString("MM-dd HH:mm");
     public string FullTime => Local.ToString("MM-dd HH:mm:ss");
     public string PortText => e.Port is null ? "" : $"{e.Proto?.ToString().ToUpperInvariant()} {e.Port}";
-    public string RiskText => e.Risk is { } r ? RiskResult.LabelOf(r) : "";
-    public string Glyph => e.Kind switch { EventKind.Opened => "▲", EventKind.Closed => "▽", EventKind.Action => "◆", _ => "■" };
-    public Brush Brush => e.Kind == EventKind.Closed ? Res("Muted") : e.Kind != EventKind.Opened ? Res("Info")
+    public string RiskText => e.RiskLabel ?? "";
+    public string Glyph => e.Kind switch { EventKind.Opened => "▲", EventKind.Verified => "●", EventKind.Closed => "▽", EventKind.Action => "◆", _ => "■" };
+    public Brush Brush => e.Kind == EventKind.Closed ? Res("Muted") : e.Kind is not (EventKind.Opened or EventKind.Verified) ? Res("Info")
         : e.Risk switch { RiskLevel.High => Res("Bad"), RiskLevel.Medium => Res("Warn"), _ => Res("Accent") };
-    public string Text => e.Port is null ? e.Note ?? "" : e.Kind == EventKind.Action ? $"{e.Note} · {PortText}" : $"{PortText} {e.KindLabel} · {e.Name}";
+    public string Text => e.Port is null ? e.Note ?? "" : e.Kind == EventKind.Action ? $"{e.Note} · {PortText}" : e.Kind == EventKind.Verified ? $"{PortText} 核实为{RiskText} · {e.Name}" : $"{PortText} {e.KindLabel} · {e.Name}";
     public string Tip => e.Port is null ? e.Note ?? "" : $"{PortText} {e.KindLabel}\n程序：{e.Name}（PID {e.Pid}）\n路径：{e.Path}\n风险：{RiskText}" + (e.Note is null ? "" : "\n" + e.Note);
     public bool Match(string q) => q.Length == 0 || $"{PortText}\n{e.Name}\n{e.Path}\n{e.Address}\n{e.Pid}\n{e.Publisher}\n{e.Services}\n{e.Note}".Contains(q, StringComparison.OrdinalIgnoreCase);
 }
@@ -41,6 +48,7 @@ public partial class MainWindow : Window
     private int _rangeHours = 24, _loadSeq;
     private List<EventVm> _range = [];
     private bool _loading = true;
+    private (bool Narrow, bool Low)? _layout;
     private RowVm? Selected => Grid1.SelectedItem as RowVm;
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
 
@@ -71,6 +79,7 @@ public partial class MainWindow : Window
         _tick = new(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher) { IsEnabled = false };
         IsVisibleChanged += (_, _) => OnShownChanged();
         StateChanged += (_, _) => OnState();
+        Root.SizeChanged += (_, _) => Arrange();
         Closing += OnClosing;
         LoadSettings();
         LoadRecent();
@@ -181,8 +190,27 @@ public partial class MainWindow : Window
     private async void RefreshFirewall()
     {
         _nextFirewall = DateTime.UtcNow.AddSeconds(30);
-        _blocked = await Task.Run(() => Firewall.ReadOwnRules().Select(r => (r.Proto, r.Port)).ToHashSet());
-        foreach (var vm in _rows) vm.Blocked = _blocked.Contains((vm.Row.Proto, vm.Row.Port));
+        var rules = await Task.Run(Firewall.ReadOwnRules);
+        if (rules != null)
+        {
+            _blocked = [.. rules.Select(r => (r.Proto, r.Port))];
+            foreach (var vm in _rows) vm.Blocked = _blocked.Contains((vm.Row.Proto, vm.Row.Port));
+        }
+        ShowBlocked(rules);
+    }
+
+    /// <summary>列出本程序的全部封锁规则。规则和端口有没有程序在用无关，程序关掉后也能在这里解封。</summary>
+    private void ShowBlocked(List<FirewallRule>? rules)
+    {
+        List<BlockedVm> items = [.. (rules ?? []).Select(rule =>
+        {
+            var users = _rows.Where(v => v.IsListener && v.Row.Proto == rule.Proto && v.Row.Port == rule.Port).Select(v => v.Name).Distinct().ToList();
+            return new BlockedVm(rule, users.Count == 0 ? "目前没有程序在用这个端口" : "正在使用：" + string.Join("、", users));
+        })];
+        // 内容没变就不重建，避免定时刷新时按钮在鼠标下闪动
+        if (BlockedList.ItemsSource is not List<BlockedVm> cur || !cur.SequenceEqual(items)) BlockedList.ItemsSource = items;
+        NoBlocked.Text = rules is null ? "读取防火墙规则失败，暂时无法列出。" : "没有封锁任何端口。在仪表盘选中一行后点“封锁端口”，封锁后会列在这里。";
+        NoBlocked.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------- 筛选、排序、定位 ----------
@@ -323,6 +351,7 @@ public partial class MainWindow : Window
         }
         // 内容没变就不重建列表，避免每秒刷新时按钮在鼠标下闪动
         if (LookupList.ItemsSource is not List<RowVm> cur || !cur.SequenceEqual(hits)) LookupList.ItemsSource = hits;
+        LookupPopup.HorizontalOffset = LookupBox.ActualWidth - 462; // 右边对齐输入框，窄屏时不会伸到窗口外
         LookupPopup.IsOpen = true;
     }
 
@@ -357,9 +386,11 @@ public partial class MainWindow : Window
                 bool all = act == "trustall";
                 if (row.Risk.Level == RiskLevel.High && !ConfirmDialog.Ask(this, $"信任 {vm.Name}？", $"它目前被标为“可疑”：\n{vm.ReasonTip}",
                     "信任后不再为它弹通知，也不再计入可疑数。请确认你认识这个程序。", "仍然信任", true)) break;
+                if (all && !ConfirmDialog.Ask(this, $"信任 {vm.Name} 的所有端口？", $"路径：{vm.PathText}",
+                    "影响：\n• 它现在和以后打开的任何端口都不再弹通知，不限监听范围，包括对局域网开放的端口\n• 程序文件换成别的发布者或内容后，信任自动失效\n• 只想信任眼前这一个端口，请改用“信任此端口”", "信任所有端口", false)) break;
                 _app.Monitor.AddTrust(TrustRule.For(row, all));
                 _app.Monitor.LogAction(row, all ? "信任该程序的所有端口" : "信任此端口");
-                AfterTrust($"已信任 {vm.Name}" + (all ? " 的所有端口" : $" 的端口 {row.Port}"));
+                AfterTrust($"已信任 {vm.Name}" + (all ? " 的所有端口" : $" 的端口 {row.Port}（{vm.ScopeText}）"));
                 break;
             case "kill": await Kill(vm, row); break;
             case "block": await Block(vm, row); break;
@@ -397,20 +428,30 @@ public partial class MainWindow : Window
     private async Task Block(RowVm vm, PortRow row)
     {
         LookupPopup.IsOpen = false;
-        string port = $"{vm.Proto} {row.Port}", rule = Firewall.RuleName(row.Proto, row.Port);
-        bool unblock = vm.Blocked;
+        await SetBlocked(new(Firewall.RuleName(row.Proto, row.Port), row.Proto, row.Port), vm.Blocked, note => _app.Monitor.LogAction(row, note));
+    }
+
+    private async void Unblock_Click(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is not BlockedVm { Rule: var r }) return;
+        await SetBlocked(r, true, note => _app.Monitor.LogAction(r.Proto, r.Port, note));
+    }
+
+    private async Task SetBlocked(FirewallRule target, bool unblock, Action<string> log)
+    {
+        string port = $"{(target.Proto == Proto.Tcp ? "TCP" : "UDP")} {target.Port}", rule = target.Name;
         bool go = unblock
             ? ConfirmDialog.Ask(this, $"解封 {port}？", $"将删除 WinProPort 自己创建的防火墙规则：\n{rule}", "影响：其他设备能否访问该端口，将重新由你原有的防火墙规则决定。Windows 会弹出 UAC 窗口。", "解封", false)
             : ConfirmDialog.Ask(this, $"封锁 {port}？", $"将添加一条入站阻止规则：\n{rule}",
-                "影响：\n• 其他设备无法再连接这个端口，对所有程序生效\n• 本机自己访问（127.0.0.1）不受影响，程序也不会被关闭\n• Windows 会弹出 UAC 窗口；之后可随时在这里解封", "封锁", true);
+                "影响：\n• 其他设备无法再连接这个端口，对所有程序生效\n• 本机自己访问（127.0.0.1）不受影响，程序也不会被关闭\n• Windows 会弹出 UAC 窗口；规则会一直保留，之后可随时在“设置 → 已封锁的端口”里解封，程序关掉后也可以", "封锁", true);
         if (!go) return;
-        int? code = await Elevation.RunAsync(Firewall.NetshPath, unblock ? Firewall.UnblockArgs(rule) : Firewall.BlockArgs(row.Proto, row.Port));
+        int? code = await Elevation.RunAsync(Firewall.NetshPath, unblock ? Firewall.UnblockArgs(rule) : Firewall.BlockArgs(target.Proto, target.Port));
         // 以实际规则为准，而不是只看退出码
-        bool exists = await Task.Run(() => Firewall.ReadOwnRules().Any(r => r.Name == rule));
-        bool ok = code == 0 && exists != unblock;
+        bool? exists = await Task.Run(() => Firewall.ReadOwnRules()?.Any(r => r.Name == rule));
+        bool ok = code == 0 && exists == !unblock;
         string what = unblock ? "解封" : "封锁";
-        _app.Monitor.LogAction(row, ok ? $"防火墙{what}端口" : $"防火墙{what}未完成");
-        Say(ok ? $"已{what} {port}" : code is null ? "已取消，没有做任何更改" : $"{what}失败（netsh 返回 {code}），防火墙规则没有变化");
+        log(ok ? $"防火墙{what}端口" : $"防火墙{what}未完成");
+        Say(ok ? $"已{what} {port}" : code is null ? "已取消，没有做任何更改" : exists is null ? $"{what}结果未知：读不到防火墙规则" : $"{what}失败（netsh 返回 {code}），防火墙规则没有变化");
         RefreshFirewall();
     }
 
@@ -559,6 +600,50 @@ public partial class MainWindow : Window
 
     // ---------- 窗口 ----------
 
+    /// <summary>
+    /// 随窗口大小调整布局。窄（半屏）：收起雷达和最近事件，把宽度让给表格，详情改成上下排。
+    /// 矮（四分之一屏）：指标卡压成一行，详情限高可滚动，保证表格至少能看到几行。
+    /// </summary>
+    private void Arrange()
+    {
+        bool narrow = Root.ActualWidth < 1080, low = Root.ActualHeight < 640;
+        if (_layout == (narrow, low)) return;
+        _layout = (narrow, low);
+        SideCol.Width = new(narrow ? 172 : 316);
+        SidePanel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumnSpan(TableCard, narrow ? 2 : 1);
+        TableCard.Margin = new(0, 0, narrow ? 0 : 12, 0);
+
+        var sub = low ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var t in new[] { SListen, SConn, SNew, SRisk, LookupLabel }) t.Visibility = sub;
+        foreach (var t in new[] { NListen, NConn, NNew, NRisk }) { t.FontSize = low ? 17 : 26; t.Margin = new(low ? 8 : 0, 0, 0, 0); }
+        foreach (Button card in Cards.Children)
+        {
+            card.Padding = low ? new(10, 5, 6, 5) : new(14, 9, 14, 9);
+            card.Margin = new(0, 0, narrow ? 7 : 10, 0);
+            var panel = (StackPanel)card.Content;
+            panel.Orientation = low ? Orientation.Horizontal : Orientation.Vertical;
+            ((TextBlock)panel.Children[0]).VerticalAlignment = VerticalAlignment.Center;
+        }
+        LookupCard.Padding = low ? new(5) : new(narrow ? 10 : 14, 9, narrow ? 10 : 14, 9);
+        LookupBox.Margin = new(0, low ? 0 : 7, 0, 0);
+        LookupBox.Tag = narrow ? "端口号查占用" : "输入端口号，例如 8080";
+        LookupBox.FontSize = narrow ? 13 : 15;
+
+        DetailRiskCol.Width = narrow ? new(0) : new(4, GridUnitType.Star);
+        Grid.SetColumn(DetailRisk, narrow ? 0 : 1);
+        Grid.SetRow(DetailRisk, narrow ? 1 : 0);
+        DetailRisk.Margin = new(0, narrow ? 8 : 0, 14, 0);
+        ReasonScroll.MaxHeight = narrow ? double.PositiveInfinity : 112;
+        ReasonScroll.VerticalScrollBarVisibility = narrow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        DetailScroll.MaxHeight = low ? 112 : narrow ? 240 : double.PositiveInfinity;
+        Detail.Padding = low ? new(12, 6, 8, 6) : new(14, 11, 14, 11);
+
+        TimeSearch.Width = narrow ? 150 : 230;
+        DayText.MinWidth = narrow ? 160 : 190;
+        BarsRow.Height = new(low ? 120 : 170);
+    }
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (SetPage is null) return;
@@ -566,7 +651,7 @@ public partial class MainWindow : Window
         TimePage.Visibility = NavTime.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SetPage.Visibility = NavSet.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NavTime.IsChecked == true) LoadRange();
-        if (NavSet.IsChecked == true) LoadSettings();
+        if (NavSet.IsChecked == true) { LoadSettings(); RefreshFirewall(); }
     }
 
     private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

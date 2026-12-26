@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace WinProPort.Core;
 
-public enum EventKind { Opened, Closed, MonitorStarted, MonitorStopped, Notice, Action }
+public enum EventKind { Opened, Closed, MonitorStarted, MonitorStopped, Notice, Action, Verified }
 
 public sealed record HistoryEvent
 {
@@ -22,11 +22,15 @@ public sealed record HistoryEvent
     public RiskLevel? Risk { get; init; }
     public string? Note { get; init; }
     public bool Alerted { get; init; }
+    /// <summary>记录时签名还没查完；最终结果见随后的“核实”记录。</summary>
+    public bool? Checking { get; init; }
+
+    [JsonIgnore] public string? RiskLabel => Checking == true ? RiskResult.LabelOf(Risk ?? RiskLevel.Normal, true) : Risk is { } r ? RiskResult.LabelOf(r) : null;
 
     [JsonIgnore] public string KindLabel => Kind switch
     {
         EventKind.Opened => "打开", EventKind.Closed => "关闭", EventKind.MonitorStarted => "监控开始",
-        EventKind.MonitorStopped => "监控停止", EventKind.Action => "操作", _ => "提示",
+        EventKind.MonitorStopped => "监控停止", EventKind.Action => "操作", EventKind.Verified => "核实", _ => "提示",
     };
 }
 
@@ -142,7 +146,7 @@ public static class CsvExport
             w.WriteLine(string.Join(',', new[]
             {
                 e.TimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), e.KindLabel, e.Proto?.ToString().ToUpperInvariant(), e.Address,
-                e.Port?.ToString(), e.Name, e.Pid?.ToString(), e.Path, e.Publisher, e.Services, e.Risk is { } r ? RiskResult.LabelOf(r) : null, e.Note,
+                e.Port?.ToString(), e.Name, e.Pid?.ToString(), e.Path, e.Publisher, e.Services, e.RiskLabel, e.Note,
             }.Select(Field)));
     }
 

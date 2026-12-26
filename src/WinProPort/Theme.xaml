@@ -363,6 +363,7 @@
         <Setter Property="Background" Value="#1B3A2F" />
         <Setter Property="TextElement.Foreground" Value="{StaticResource Good}" />
         <Style.Triggers>
+            <DataTrigger Binding="{Binding RiskKey}" Value="Checking"><Setter Property="Background" Value="#26324A" /><Setter Property="TextElement.Foreground" Value="{StaticResource Text}" /></DataTrigger>
             <DataTrigger Binding="{Binding RiskKey}" Value="Low"><Setter Property="Background" Value="#1D2F4F" /><Setter Property="TextElement.Foreground" Value="{StaticResource Info}" /></DataTrigger>
             <DataTrigger Binding="{Binding RiskKey}" Value="Medium"><Setter Property="Background" Value="#4A3512" /><Setter Property="TextElement.Foreground" Value="{StaticResource Warn}" /></DataTrigger>
             <DataTrigger Binding="{Binding RiskKey}" Value="High"><Setter Property="Background" Value="#55202B" /><Setter Property="TextElement.Foreground" Value="#FF8B97" /></DataTrigger>

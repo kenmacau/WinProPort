@@ -40,8 +40,8 @@ public partial class App : Application
     private Stats _stats;
     private AlertInfo? _lastPopup;
     private readonly PopupBudget _budget = new();
-    private readonly List<AlertInfo> _merged = [];
-    private DispatcherTimer? _mergeTimer;
+    private readonly List<AlertInfo> _merged = [], _corrected = [];
+    private DispatcherTimer? _mergeTimer, _correctTimer;
 
     public string DataDir { get; }
     public AppSettings Settings { get; }
@@ -143,7 +143,12 @@ public partial class App : Application
     {
         var row = a.Main;
         Refresh(); // 先让界面出现这一行，再高亮
-        if (a.Decision is not (AlertDecision.SilentKnown or AlertDecision.SilentTrusted))
+        if (a.Settled && a.Decision != AlertDecision.Popup)
+        {
+            // 只是签名结果出来了：更新悬浮窗里的旧结论，不再提醒
+            if (LastAlert?.Main.Key == row.Key) LastAlert = a;
+        }
+        else if (a.Decision is not (AlertDecision.SilentKnown or AlertDecision.SilentTrusted or AlertDecision.SilentVerifying))
         {
             LastAlert = a;
             // 被限频的 UDP 动态端口只保留“新”标记，不闪动，避免浏览器让界面一直闪
@@ -151,29 +156,68 @@ public partial class App : Application
         }
         UpdateSmall();
         string proto = row.Proto == Proto.Tcp ? "TCP" : "UDP";
-        bool sent = a.Decision == AlertDecision.Popup && Settings.Notifications && Popup(a, proto);
-        DiagLog.Write($"ALERT {proto} {row.Port} v6={row.Key.Raw.V6} pid={row.Process.Id.Pid} detected={a.DetectedUtc:HH:mm:ss.fff} decision={a.Decision} toastSent={sent} risk={row.Risk.Level} sig={row.Signature.State}");
+        bool sent = a.Decision == AlertDecision.Popup && Settings.Notifications && (a.Correction ? Correct(a) : Popup(a, proto));
+        DiagLog.Write($"ALERT {proto} {row.Port} v6={row.Key.Raw.V6} pid={row.Process.Id.Pid} detected={a.DetectedUtc:HH:mm:ss.fff} decision={a.Decision} toastSent={sent} risk={(row.Risk.Provisional ? $"Checking(>={row.Risk.Level})" : row.Risk.Level)} sig={row.Signature.State}{(a.Settled ? " settled" : "")}{(a.Correction ? " correction" : "")}");
     });
 
     private bool Popup(AlertInfo a, string proto)
     {
-        if (!_budget.TryTake(DateTime.UtcNow, a.Main.Risk.Level))
+        if (!_budget.TryTake(DateTime.UtcNow, a.Main.Risk.Level, a.Main.Risk.Provisional))
         {
-            // 从第一条被合并的端口算起 0.8 秒内发出，不因后续端口而顺延
+            // 从发现第一条被合并的端口算起（等签名的时间也算在内），到截止时间就发出，不因后续端口而顺延
             _merged.Add(a);
-            _mergeTimer ??= new(TimeSpan.FromSeconds(0.8), DispatcherPriority.Normal, (_, _) => FlushMerged(), Dispatcher) { IsEnabled = false };
-            _mergeTimer.IsEnabled = true;
+            if (_mergeTimer is { IsEnabled: true }) return false;
+            var left = a.DetectedUtc + PopupBudget.MergeDeadline - DateTime.UtcNow;
+            if (_mergeTimer is null)
+            {
+                _mergeTimer = new(DispatcherPriority.Normal, Dispatcher);
+                _mergeTimer.Tick += (_, _) => FlushMerged();
+            }
+            _mergeTimer.Interval = left > TimeSpan.FromMilliseconds(20) && left <= PopupBudget.MergeDeadline ? left : TimeSpan.FromMilliseconds(20);
+            _mergeTimer.Start();
             return false;
         }
         _lastPopup = a;
         var r = a.Main;
         string scope = string.Join("、", a.Rows.Select(x => AddressText.ScopeLabel(x.Scope)).Distinct());
-        string reason = r.Risk.Reasons.FirstOrDefault(x => x.Weight >= RiskEngine.LowScore)?.Text ?? "";
+        string reason = a.Reason ?? r.Risk.Reasons.FirstOrDefault(x => x.Weight >= RiskEngine.LowScore)?.Text ?? "";
         string svc = r.ServicesText.Length > 0 ? $"（{Shorten(r.ServicesText, 40)}）" : "";
         string text = $"程序：{Shorten(r.Process.Name, 48)}{svc}\n路径：{Shorten(r.Process.PathOrNote, 110)}";
-        if (reason.Length > 0 && text.Length + reason.Length < 250) text += "\n" + reason;
+        // 文件变了、信任失效这类原因最重要，放在最前面，保证不会因为路径太长被省略
+        if (a.Reason != null) text = a.Reason + "\n" + text;
+        else if (reason.Length > 0 && text.Length + reason.Length < 250) text += "\n" + reason;
         return _tray.Notify($"新端口 {proto} {r.Port} · {scope} · {r.Risk.Label}", text, r.Risk.Level >= RiskLevel.Medium);
     }
+
+    /// <summary>
+    /// 首次通知时签名还没查完、现在升到“留意”以上：补发更正。0.4 秒内的更正合成一条，避免同一程序的多个端口连续弹。
+    /// </summary>
+    private bool Correct(AlertInfo a)
+    {
+        if (_merged.Exists(m => m.Main.Key == a.Main.Key)) FlushMerged(); // 首次通知还在等合并，先发出去，保证先后顺序
+        _corrected.Add(a);
+        _correctTimer ??= new(TimeSpan.FromSeconds(0.4), DispatcherPriority.Normal, (_, _) => FlushCorrected(), Dispatcher) { IsEnabled = false };
+        _correctTimer.IsEnabled = true;
+        return false;
+    }
+
+    private void FlushCorrected()
+    {
+        _correctTimer!.Stop();
+        if (_corrected.Count == 0) return;
+        var list = _corrected.OrderByDescending(a => a.Main.Risk.Level).ToList();
+        _corrected.Clear();
+        _lastPopup = list[0];
+        var top = list[0].Main;
+        string why = list[0].Reason ?? top.Risk.Reasons.FirstOrDefault(x => x.Weight >= RiskEngine.LowScore)?.Text ?? "";
+        string title = list.Count == 1 ? $"更正：{PortName(top)} · {top.Risk.Label}" : $"更正：{list.Count} 个新端口需要留意";
+        bool sent = _tray.Notify(title, $"签名检查完成。{Shorten(why, 70)}\n{Names(list)}\n路径：{Shorten(top.Process.PathOrNote, 80)}", true);
+        DiagLog.Write($"ALERT_CORRECTED ports={string.Join(',', list.Select(a => a.Main.Port))} risk={top.Risk.Level} toastSent={sent}");
+    }
+
+    private static string PortName(PortRow r) => $"{(r.Proto == Proto.Tcp ? "TCP" : "UDP")} {r.Port}";
+    private static string Names(List<AlertInfo> list) =>
+        string.Join("、", list.Take(4).Select(a => $"{PortName(a.Main)} {Shorten(a.Main.Process.Name, 18)}")) + (list.Count > 4 ? $" 等 {list.Count} 个" : "");
 
     private void FlushMerged()
     {
@@ -183,9 +227,8 @@ public partial class App : Application
         _merged.Clear();
         _lastPopup = list[0];
         var top = list[0].Main;
-        string names = string.Join("、", list.Take(4).Select(a => $"{(a.Main.Proto == Proto.Tcp ? "TCP" : "UDP")} {a.Main.Port} {Shorten(a.Main.Process.Name, 24)}"));
         bool sent = _tray.Notify(list.Count == 1 ? $"新端口 {top.Port} · {top.Risk.Label}" : $"又有 {list.Count} 个新监听端口",
-            $"{names}{(list.Count > 4 ? " 等" : "")}\n路径：{Shorten(top.Process.PathOrNote, 100)}", top.Risk.Level >= RiskLevel.Medium);
+            (list.Find(a => a.Reason != null)?.Reason is { } why ? why + "\n" : "") + $"{Names(list)}\n路径：{Shorten(top.Process.PathOrNote, 80)}", top.Risk.Level >= RiskLevel.Medium);
         DiagLog.Write($"ALERT_MERGED ports={string.Join(',', list.Select(a => a.Main.Port))} toastSent={sent}");
     }
 

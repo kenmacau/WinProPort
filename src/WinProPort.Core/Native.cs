@@ -28,6 +28,10 @@ internal static unsafe partial class Native
     [LibraryImport("kernel32.dll", SetLastError = true)]
     internal static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint pid);
 
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetFileInformationByHandleEx(SafeFileHandle h, int infoClass, void* info, uint size);
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetProcessTimes(SafeProcessHandle h, out long create, out long exit, out long kernel, out long user);

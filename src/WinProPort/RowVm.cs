@@ -58,8 +58,8 @@ public sealed class RowVm : INotifyPropertyChanged
     public int RiskScore => Row.Trusted ? -1 : Row.Risk.Score;
     /// <summary>默认排序：可疑的永远在最前（哪怕在基线里），其次是新增，再按风险分。</summary>
     public int SortRank => (Row.Trusted ? 0 : Row.Risk.Level == RiskLevel.High ? 2000 : 0) + (Row.IsNew ? 1000 : 0) + RiskScore;
-    public string RiskText => Row.Trusted ? "已信任" : Row.Risk.Label;
-    public string RiskKey => Row.Trusted ? "Trusted" : Row.Risk.Level.ToString();
+    public string RiskText => Row.Trusted ? "已信任" : !Row.Risk.Provisional ? Row.Risk.Label : Row.Risk.Level < RiskLevel.Medium ? "检查中" : RiskResult.LabelOf(Row.Risk.Level) + "…";
+    public string RiskKey => Row.Trusted ? "Trusted" : Row.Risk.Provisional && Row.Risk.Level < RiskLevel.Medium ? "Checking" : Row.Risk.Level.ToString();
     public string RiskFull => Row.Trusted ? $"已信任（规则判断：{Row.Risk.Label}）" : $"风险等级：{Row.Risk.Label}";
     public IReadOnlyList<RiskReason> Reasons => Row.Risk.Reasons;
     public string ReasonTip => string.Join("\n", Row.Risk.Reasons.Select(r => "• " + r.Text));

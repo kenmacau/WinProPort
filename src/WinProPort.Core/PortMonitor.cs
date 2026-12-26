@@ -4,7 +4,11 @@ using System.Diagnostics;
 namespace WinProPort.Core;
 
 /// <summary>同一次扫描里，同一进程在同一端口上打开的一组监听（通常是 IPv4 + IPv6 各一条）。</summary>
-public sealed record AlertInfo(IReadOnlyList<PortRow> Rows, DateTime DetectedUtc, AlertDecision Decision, string? Note)
+/// <param name="Reason">比风险规则更值得先说的原因：程序文件变了、信任失效等。</param>
+/// <param name="Settled">签名结果晚于首次告警，这是结果出来后的第二次事件。</param>
+/// <param name="Correction">首次已弹过通知，这次需要弹更正。</param>
+public sealed record AlertInfo(IReadOnlyList<PortRow> Rows, DateTime DetectedUtc, AlertDecision Decision, string? Note,
+    string? Reason = null, bool Settled = false, bool Correction = false)
 {
     public PortRow Main => Rows[0];
 }
@@ -30,7 +34,8 @@ public sealed class PortMonitor : IDisposable
 
     private readonly PortTable _ports = new();
     private readonly ProcessTable _procs = new();
-    private readonly SignatureChecker _signatures = new();
+    private readonly Func<string, SignatureInfo> _checkSignature;
+    private readonly Action<List<RawRow>> _readPorts;
     private readonly AlertPolicy _policy = new();
     private readonly HistoryStore _history;
     private readonly JsonStore<KnownData> _knownStore;
@@ -48,6 +53,8 @@ public sealed class PortMonitor : IDisposable
     private HashSet<EndpointKey> _prevKeys = [], _keys = [];
     private int _rulesVersion;
     private bool _firstScan = true, _creatingBaseline;
+    /// <summary>告警判断时已更新过行，下次扫描要重新发布，否则界面会停在旧结论。</summary>
+    private bool _republish;
     private volatile bool _stop;
     private long _version;
     private DateTime _nextSave, _nextServices;
@@ -62,8 +69,12 @@ public sealed class PortMonitor : IDisposable
     /// <summary>最近一次扫描出错的说明；正常时为 null。</summary>
     public string? LastError { get; private set; }
 
-    public PortMonitor(string dataDir, AppSettings settings, HistoryStore history)
+    /// <param name="readPorts">仅测试用：代替系统端口表。</param>
+    /// <param name="checkSignature">仅测试用：代替真实签名校验。</param>
+    public PortMonitor(string dataDir, AppSettings settings, HistoryStore history, Action<List<RawRow>>? readPorts = null, Func<string, SignatureInfo>? checkSignature = null)
     {
+        _readPorts = readPorts ?? _ports.Read;
+        _checkSignature = checkSignature ?? new SignatureChecker().Check;
         _settings = settings;
         _history = history;
         _knownStore = new(Path.Combine(dataDir, "known.json"));
@@ -111,12 +122,12 @@ public sealed class PortMonitor : IDisposable
         long t0 = Stopwatch.GetTimestamp();
         var now = DateTime.UtcNow;
         var events = new List<HistoryEvent>();
-        var opened = new List<Entry>();
+        List<Entry> opened = [], quiet = [];
         Snapshot? publish = null;
         lock (_gate)
         {
             // 顺序很重要：先端口表后进程表。若 PID 在两者之间被复用，新进程的启动时间会晚于 now。
-            _ports.Read(_raw);
+            _readPorts(_raw);
             _procs.Refresh();
             bool newService = false;
             _current.Clear();
@@ -158,7 +169,8 @@ public sealed class PortMonitor : IDisposable
                 _nextServices = now.AddMinutes(1);
             }
 
-            bool changed = added.Count > 0 || removed.Count > 0;
+            bool changed = _firstScan || _republish || added.Count > 0 || removed.Count > 0;
+            _republish = false;
             foreach (var (k, state) in _current)
             {
                 var e = _entries[k];
@@ -173,10 +185,14 @@ public sealed class PortMonitor : IDisposable
                 _known.SetBaseline(now);
                 events.Add(new() { TimeUtc = now, Kind = EventKind.Notice, Note = $"已把当前 {opened.Count} 个监听端口记为基线；其中的高风险项仍会标出" });
                 _creatingBaseline = false;
-                opened.Clear();
+                (quiet, opened) = (opened, []); // 不告警，但要等签名结果记下程序文件的身份
             }
-            // 启动时已在基线/已确认的端口不算事件，只处理没见过的
-            if (_firstScan) opened.RemoveAll(e => e.Known!.Acked);
+            // 启动时已在基线/已确认的端口不算事件，只核对程序文件有没有在未监控期间被换掉
+            else if (_firstScan)
+            {
+                quiet = opened.FindAll(e => e.Known!.IsKnown);
+                opened.RemoveAll(quiet.Contains);
+            }
             if (changed)
                 publish = _latest = new(++_version, now, [.. _entries.Values.Select(e => e.Row!)], Stopwatch.GetElapsedTime(t0));
         }
@@ -185,11 +201,12 @@ public sealed class PortMonitor : IDisposable
         if (publish != null) SnapshotChanged?.Invoke(publish);
         bool startup = _firstScan;
         _firstScan = false;
-        foreach (var group in opened.GroupBy(e => (e.Key.Raw.Proto, e.Key.Raw.LocalPort, e.Proc.Id)))
-        {
-            var list = group.OrderByDescending(e => e.Scope).ThenBy(e => e.Key.Raw.V6).ToList();
-            _ = Task.Run(() => RaiseAsync(list, now, startup));
-        }
+        foreach (var (entries, isQuiet) in new[] { (opened, false), (quiet, true) })
+            foreach (var group in entries.GroupBy(e => (e.Key.Raw.Proto, e.Key.Raw.LocalPort, e.Proc.Id)))
+            {
+                var list = group.OrderByDescending(e => e.Scope).ThenBy(e => e.Key.Raw.V6).ToList();
+                _ = Task.Run(() => RaiseAsync(list, now, startup, isQuiet));
+            }
         if (now >= _nextSave) SaveKnown(now);
     }
 
@@ -259,70 +276,133 @@ public sealed class PortMonitor : IDisposable
     }
 
     /// <summary>仅在签名、服务、规则或状态变化时重算；返回是否产生了新行。</summary>
-    private bool Evaluate(Entry e)
+    private bool Evaluate(Entry e, SignatureInfo? known = null)
     {
-        var sig = e.Proc.Signature;
+        var sig = known ?? e.Proc.Signature;
         var stamp = (sig, e.Proc.Services, _rulesVersion, e.State);
         if (e.Row != null && ReferenceEquals(e.Stamp.Item1, sig) && ReferenceEquals(e.Stamp.Item2, stamp.Services)
             && e.Stamp.Item3 == _rulesVersion && e.Stamp.Item4 == e.State) return false;
         e.Stamp = stamp;
         var raw = e.Key.Raw;
-        var risk = RiskEngine.Evaluate(new(raw.Proto, raw.LocalPort, e.Scope, e.Key.Listener, e.Proc.Name, e.Proc.Path, sig, e.Proc.IsKernel, e.Proc.Exited));
-        bool trusted = _settings.Trust.Exists(t => t.Matches(raw.Proto, raw.LocalPort, e.Proc.ProgramKey, sig));
+        var risk = RiskEngine.Evaluate(new(raw.Proto, raw.LocalPort, e.Scope, e.Key.Listener, e.Proc.Name, e.Proc.Path, sig, e.Proc.IsKernel, e.Proc.Exited, e.Known?.FileNote));
+        bool trusted = _settings.Trust.Exists(t => t.Matches(raw.Proto, raw.LocalPort, e.Scope, e.Proc.ProgramKey, sig));
         e.Row = new(e.Key, e.State, e.Local, e.Remote, e.Scope, e.Proc, sig, string.Join("、", e.Proc.Services),
-            e.Known?.FirstSeenUtc ?? e.Opened, e.Opened, risk, e.Known is { Acked: false } && !trusted, e.Known?.Baseline == true, trusted);
+            e.Known?.FirstSeenUtc ?? e.Opened, e.Opened, risk, e.Known is { IsKnown: false } && !trusted, e.Known?.Baseline == true, trusted);
         return true;
     }
 
     // ---------- 告警 ----------
 
-    private async Task RaiseAsync(List<Entry> group, DateTime detected, bool startup)
+    /// <summary>新端口最多等这么久的签名结果就先告警；有匹配的信任规则时多等一会儿以免误弹。</summary>
+    private const int SignatureWaitMs = 400, TrustedWaitMs = 600, StartupWaitMs = 5000;
+
+    /// <param name="quiet">启动时就在的已知端口：只核对程序文件，没变就不产生任何事件。</param>
+    private async Task RaiseAsync(List<Entry> group, DateTime detected, bool startup, bool quiet)
     {
         try
         {
             var proc = group[0].Proc;
-            var raw = group[0].Key.Raw;
-            if (proc.Signature.State == SignatureState.Pending && proc.Path is { } path)
+            if (!quiet && proc.Signature.State == SignatureState.Pending)
             {
-                // 不等排队：新端口立即单独校验。最多等 0.6 秒，保证 2 秒内能告警；有匹配的信任规则时多等一会儿以免误弹
-                var check = Task.Run(() => proc.Signature = _signatures.Check(path));
+                // 不等排队：新端口立即单独校验
+                _ = Task.Run(() => CheckSignature(proc));
                 bool maybeTrusted;
-                lock (_gate) maybeTrusted = _settings.Trust.Exists(t => t.Targets(raw.Proto, raw.LocalPort, proc.ProgramKey));
-                await Task.WhenAny(check, Task.Delay(startup ? 5000 : maybeTrusted ? 1200 : 600)).ConfigureAwait(false);
+                lock (_gate) maybeTrusted = group.Exists(e => _settings.Trust.Exists(t => t.Targets(e.Key.Raw.Proto, e.Key.Raw.LocalPort, proc.ProgramKey) && !t.IsWider(e.Scope)));
+                await Task.WhenAny(proc.SignatureReady, Task.Delay(startup ? StartupWaitMs : maybeTrusted ? TrustedWaitMs : SignatureWaitMs)).ConfigureAwait(false);
             }
+            else if (quiet) await proc.SignatureReady.ConfigureAwait(false);
 
-            var rows = new List<PortRow>();
-            var events = new List<HistoryEvent>();
-            var decision = AlertDecision.SilentKnown;
-            bool noise;
-            string? note = startup ? "WinProPort 启动时发现，可能在未监控期间打开" : null;
-            lock (_gate)
-            {
-                foreach (var e in group)
-                {
-                    Evaluate(e);
-                    var known = e.Known!;
-                    if (!known.Acked && IsServiceDynamicPort(e))
-                    {
-                        known.Acked = true;
-                        _rulesVersion++;
-                        note = "系统服务的动态端口变化，自动视为已知";
-                        Evaluate(e);
-                    }
-                    // 上次运行时已经提醒过、至今仍开着的端口，重启本程序不再弹一遍
-                    var d = startup && known.LastAlertUtc != null ? AlertDecision.SilentCooldown : _policy.Decide(DateTime.UtcNow, raw.Proto, raw.LocalPort, proc.ProgramKey, known, e.Row!.Trusted, e.Row.Risk.Level);
-                    if (d == AlertDecision.Popup || rows.Count == 0) decision = d;
-                    rows.Add(e.Row!);
-                }
-                _known.Dirty = true;
-                noise = group.TrueForAll(IsSystemUdpNoise);
-                foreach (var row in rows) events.Add(ToEvent(row, EventKind.Opened, detected, note) with { Alerted = decision == AlertDecision.Popup });
-            }
-            _wake.Set(); // 立刻重扫一次，把签名/风险结果推给界面
-            if (!noise) Log(events);
-            Alert?.Invoke(new(rows, detected, decision, note));
+            var first = Judge(group, detected, startup, quiet, null);
+            if (first?.Pending != true) return;
+            // 签名还没出结果：已先告警，等结果出来再补记历史，必要时更正。端口此时可能已经关闭，照样处理
+            await proc.SignatureReady.ConfigureAwait(false);
+            Judge(group, detected, startup, quiet, first);
         }
         catch (Exception e) { DiagLog.Write("告警处理失败：" + e); }
+    }
+
+    private sealed record Verdict(bool Pending, AlertDecision Decision, IReadOnlyList<PortRow> Rows);
+
+    /// <param name="first">null 表示首次判断；否则是签名出结果之后的第二次判断。</param>
+    private Verdict? Judge(List<Entry> group, DateTime detected, bool startup, bool quiet, Verdict? first)
+    {
+        var rows = new List<PortRow>();
+        var events = new List<HistoryEvent>();
+        var notes = new List<string>();
+        var decision = AlertDecision.SilentKnown;
+        string? reason = null;
+        bool noise, pending;
+        lock (_gate)
+        {
+            var now = DateTime.UtcNow;
+            var sig = group[0].Proc.Signature; // 只取一次，保证整组用同一个结果判断
+            pending = sig.State == SignatureState.Pending;
+            if (startup) notes.Add("WinProPort 启动时发现，可能在未监控期间打开");
+            // 同组可能共用一条已知记录，因此先全部核对，再逐个判断
+            var notesBefore = group.ConvertAll(e => (e.Known!.FileNote, e.Known.Acked));
+            var doubtful = group.Select(e => e.Known!).Distinct().Where(k => k.CheckFile(sig) is FileCheck.Changed or FileCheck.Unverifiable && k.LastAlertUtc is null).ToHashSet();
+            _known.Dirty = true;
+            if (!group.ConvertAll(e => (e.Known!.FileNote, e.Known.Acked)).SequenceEqual(notesBefore)) _rulesVersion++; // 说明变了才让其他行重算
+            if (_stop || (quiet && doubtful.Count == 0)) return null;
+
+            for (int i = 0; i < group.Count; i++)
+            {
+                var e = group[i];
+                var known = e.Known!;
+                var raw = e.Key.Raw;
+                _republish |= Evaluate(e, sig);
+                if (!known.Acked && known.FileNote is null && IsServiceDynamicPort(e))
+                {
+                    known.Acknowledge(sig);
+                    _rulesVersion++;
+                    notes.Add("系统服务的动态端口变化，自动视为已知");
+                    _republish |= Evaluate(e, sig);
+                }
+                if (known.FileNote is { } fileNote) reason ??= fileNote;
+                if (!e.Row!.Trusted && _settings.Trust.Exists(t => t.IsWider(e.Scope) && t.MatchesFile(raw.Proto, raw.LocalPort, e.Proc.ProgramKey, sig)))
+                    reason ??= $"监听范围比信任时更大（现在是{AddressText.ScopeLabel(e.Scope)}），原来的信任不再适用";
+
+                AlertDecision Ask() => _policy.Decide(now, raw.Proto, raw.LocalPort, e.Proc.ProgramKey, known, e.Row!.Trusted, e.Row.Risk.Level, pending);
+                AlertDecision d;
+                if (first is null)
+                    // 上次运行时已经提醒过、至今仍开着的端口，重启本程序不再弹一遍
+                    d = startup && known.LastAlertUtc != null ? AlertDecision.SilentCooldown : Ask();
+                else if (e.Row.Trusted) d = AlertDecision.SilentTrusted;
+                else if (doubtful.Contains(known)) d = Ask();
+                else if (first.Decision == AlertDecision.Popup)
+                    d = e.Row.Risk.Level >= RiskLevel.Medium && e.Row.Risk.Level > first.Rows[i].Risk.Level ? AlertDecision.Popup : AlertDecision.SilentSettled;
+                else
+                    d = first.Decision == AlertDecision.SilentUdpBurst && e.Row.Risk.Level == RiskLevel.High ? Ask() : AlertDecision.SilentSettled;
+                if (d == AlertDecision.Popup || i == 0) decision = d;
+                rows.Add(e.Row);
+            }
+            noise = group.TrueForAll(IsSystemUdpNoise);
+            if (reason != null) notes.Add(reason);
+            bool correction = first?.Decision == AlertDecision.Popup && decision == AlertDecision.Popup;
+            if (pending) notes.Add("签名检查中，结果出来后会补记");
+            foreach (var row in rows)
+            {
+                string? note = notes.Count == 0 ? null : string.Join("；", notes);
+                if (first != null)
+                    note = $"签名检查完成：{row.Signature.Label}，风险 {row.Risk.Label}" + (note is null ? "" : "；" + note)
+                        + (correction ? "；已补发更正通知" : "") + (_entries.ContainsKey(row.Key) ? "" : "；端口此时已关闭");
+                events.Add(ToEvent(row, first is null ? EventKind.Opened : EventKind.Verified, first is null ? detected : now, note) with { Alerted = decision == AlertDecision.Popup });
+            }
+        }
+        _wake.Set(); // 立刻重扫一次，把签名/风险结果推给界面
+        if (!noise) Log(events);
+        Alert?.Invoke(new(rows, detected, decision, notes.Count == 0 ? null : string.Join("；", notes), reason, first != null, first?.Decision == AlertDecision.Popup && decision == AlertDecision.Popup));
+        return new(pending, decision, rows);
+    }
+
+    private void CheckSignature(ProcInfo p)
+    {
+        try { p.Signature = _checkSignature(p.Path!); }
+        catch (Exception e)
+        {
+            p.Signature = new(SignatureState.AccessDenied, Detail: e.Message);
+            DiagLog.Write("签名校验异常：" + e.Message);
+        }
     }
 
     /// <summary>
@@ -347,12 +427,7 @@ public sealed class PortMonitor : IDisposable
         {
             if (_stop) return;
             if (p.Signature.State != SignatureState.Pending) continue;
-            try { p.Signature = _signatures.Check(p.Path!); }
-            catch (Exception e)
-            {
-                p.Signature = new(SignatureState.AccessDenied, Detail: e.Message);
-                DiagLog.Write("签名校验异常：" + e.Message);
-            }
+            CheckSignature(p);
             if (_sigQueue.Count % 8 == 0) _wake.Set();
         }
     }
@@ -364,7 +439,7 @@ public sealed class PortMonitor : IDisposable
         lock (_gate)
         {
             foreach (var r in rows)
-                if (_known.Find(new(r.Proto, r.Port, r.Scope, r.Process.ProgramKey)) is { } k) k.Acked = true;
+                if (_known.Find(new(r.Proto, r.Port, r.Scope, r.Process.ProgramKey)) is { } k) k.Acknowledge(r.Signature);
             Touch();
         }
     }
@@ -373,7 +448,7 @@ public sealed class PortMonitor : IDisposable
     {
         lock (_gate)
         {
-            foreach (var e in _entries.Values) if (e.Known is { } k) k.Acked = true;
+            foreach (var e in _entries.Values) if (e.Known is { } k) k.Acknowledge(e.Proc.Signature);
             Touch();
         }
     }
@@ -393,7 +468,7 @@ public sealed class PortMonitor : IDisposable
     {
         lock (_gate)
         {
-            _settings.Trust.RemoveAll(t => t.Targets(row.Proto, row.Port, row.Process.ProgramKey));
+            _settings.Trust.RemoveAll(t => t.Targets(row.Proto, row.Port, row.Process.ProgramKey) && !t.IsWider(row.Scope));
             Touch();
         }
     }
@@ -419,6 +494,7 @@ public sealed class PortMonitor : IDisposable
             {
                 var kk = new KnownKey(e.Key.Raw.Proto, e.Key.Raw.LocalPort, e.Scope, e.Proc.ProgramKey);
                 e.Known = _known.Find(kk) ?? _known.Add(kk, now, true);
+                e.Known.Acknowledge(e.Proc.Signature);
             }
             _known.SetBaseline(now);
             Touch();
@@ -434,6 +510,10 @@ public sealed class PortMonitor : IDisposable
         _wake.Set();
     }
 
+    /// <summary>记录一次和具体进程无关的操作，例如解封没有程序在用的端口。</summary>
+    public void LogAction(Proto proto, ushort port, string note) =>
+        Log(new HistoryEvent { TimeUtc = DateTime.UtcNow, Kind = EventKind.Action, Proto = proto, Port = port, Note = note });
+
     public void LogAction(PortRow row, string note) =>
         Log(ToEvent(row, EventKind.Action, DateTime.UtcNow, note));
 
@@ -442,7 +522,8 @@ public sealed class PortMonitor : IDisposable
     private static HistoryEvent ToEvent(PortRow r, EventKind kind, DateTime time, string? note) => new()
     {
         TimeUtc = time, Kind = kind, Proto = r.Proto, Address = r.LocalAddress, Port = r.Port, Name = r.Process.Name, Pid = r.Process.Id.Pid,
-        Path = r.Process.PathOrNote, Publisher = r.Signature.Label, Services = r.ServicesText.Length > 0 ? r.ServicesText : null, Risk = r.Risk.Level, Note = note,
+        Path = r.Process.PathOrNote, Publisher = r.Signature.Label, Services = r.ServicesText.Length > 0 ? r.ServicesText : null,
+        Risk = r.Risk.Provisional && r.Risk.Level < RiskLevel.Medium ? null : r.Risk.Level, Checking = r.Risk.Provisional ? true : null, Note = note,
     };
 
     private static string Duration(TimeSpan t) =>

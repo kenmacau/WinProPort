@@ -126,17 +126,19 @@ public static partial class Firewall
         return ok ? rule : null;
     }
 
-    public static List<FirewallRule> ReadOwnRules()
+    /// <summary>从全部防火墙规则里挑出本程序的，去重并按端口排序。和端口当前有没有程序在用无关。</summary>
+    public static List<FirewallRule> OwnRules(IEnumerable<string> registryValues) =>
+        [.. registryValues.Select(ParseRegistryRule).OfType<FirewallRule>().Distinct().OrderBy(r => r.Port).ThenBy(r => r.Proto)];
+
+    /// <summary>读取本程序的封锁规则；读取失败返回 null，不能当成“没有规则”。</summary>
+    public static List<FirewallRule>? ReadOwnRules()
     {
-        var list = new List<FirewallRule>();
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(RulesKey);
-            foreach (var n in key?.GetValueNames() ?? [])
-                if (key!.GetValue(n) is string s && ParseRegistryRule(s) is { } r) list.Add(r);
+            return key is null ? null : OwnRules(key.GetValueNames().Select(n => key.GetValue(n)).OfType<string>());
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
-        return list;
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return null; }
     }
 }
 

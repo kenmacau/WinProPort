@@ -1,6 +1,6 @@
 <Window x:Class="WinProPort.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:WinProPort"
-        Title="WinProPort 端口监控" Icon="Assets/app.ico" MinWidth="980" MinHeight="620" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:WinProPort" xmlns:c="clr-namespace:WinProPort.Core;assembly=WinProPort.Core"
+        Title="WinProPort 端口监控" Icon="Assets/app.ico" MinWidth="{x:Static c:AppSettings.MinWidth}" MinHeight="{x:Static c:AppSettings.MinHeight}" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource Ui}" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" WindowStartupLocation="Manual">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False" />
@@ -31,10 +31,10 @@
         <!-- 仪表盘 -->
         <Grid x:Name="DashPage" Grid.Row="1" Grid.Column="1" Margin="4,4,14,0">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
-            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="316" /></Grid.ColumnDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition x:Name="SideCol" Width="316" /></Grid.ColumnDefinitions>
 
             <!-- 指标卡 -->
-            <UniformGrid Rows="1" Margin="0,0,2,10">
+            <UniformGrid x:Name="Cards" Rows="1" Margin="0,0,2,10">
                 <UniformGrid.Resources>
                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                         <Setter Property="Background" Value="{StaticResource Panel}" /><Setter Property="Margin" Value="0,0,10,0" /><Setter Property="Padding" Value="14,9" />
@@ -43,14 +43,14 @@
                 </UniformGrid.Resources>
                 <Button x:Name="CardListen" Click="Card_Click" Tag="Listen"><StackPanel><TextBlock Text="监听端口" Style="{StaticResource Sub}" /><TextBlock x:Name="NListen" Text="–" FontSize="26" FontWeight="SemiBold" /><TextBlock x:Name="SListen" Style="{StaticResource Sub}" FontSize="11.5" Text=" " TextTrimming="CharacterEllipsis" /></StackPanel></Button>
                 <Button x:Name="CardConn" Click="Card_Click" Tag="Conn"><StackPanel><TextBlock Text="活动连接" Style="{StaticResource Sub}" /><TextBlock x:Name="NConn" Text="–" FontSize="26" FontWeight="SemiBold" /><TextBlock x:Name="SConn" Style="{StaticResource Sub}" FontSize="11.5" Text=" " TextTrimming="CharacterEllipsis" /></StackPanel></Button>
-                <Button x:Name="CardNew" Click="Card_Click" Tag="New"><StackPanel><TextBlock Text="新增端口" Style="{StaticResource Sub}" /><TextBlock x:Name="NNew" Text="–" FontSize="26" FontWeight="SemiBold" /><TextBlock Style="{StaticResource Sub}" FontSize="11.5" Text="基线之外、尚未确认" TextTrimming="CharacterEllipsis" /></StackPanel></Button>
+                <Button x:Name="CardNew" Click="Card_Click" Tag="New"><StackPanel><TextBlock Text="新增端口" Style="{StaticResource Sub}" /><TextBlock x:Name="NNew" Text="–" FontSize="26" FontWeight="SemiBold" /><TextBlock x:Name="SNew" Style="{StaticResource Sub}" FontSize="11.5" Text="基线之外、尚未确认" TextTrimming="CharacterEllipsis" /></StackPanel></Button>
                 <Button x:Name="CardRisk" Click="Card_Click" Tag="Risk"><StackPanel><TextBlock Text="可疑端口" Style="{StaticResource Sub}" /><TextBlock x:Name="NRisk" Text="–" FontSize="26" FontWeight="SemiBold" /><TextBlock x:Name="SRisk" Style="{StaticResource Sub}" FontSize="11.5" Text=" " TextTrimming="CharacterEllipsis" /></StackPanel></Button>
             </UniformGrid>
 
             <!-- 端口占用速查 -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,9">
+            <Border x:Name="LookupCard" Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,9">
                 <StackPanel>
-                    <TextBlock Text="端口占用速查" Style="{StaticResource Sub}" />
+                    <TextBlock x:Name="LookupLabel" Text="端口占用速查" Style="{StaticResource Sub}" />
                     <TextBox x:Name="LookupBox" Tag="输入端口号，例如 8080" Margin="0,7,0,0" FontSize="15" MaxLength="5" AutomationProperties.Name="端口占用速查"
                              TextChanged="Lookup_Changed" GotKeyboardFocus="Lookup_Focus" PreviewKeyDown="Lookup_KeyDown" />
                     <Popup x:Name="LookupPopup" PlacementTarget="{Binding ElementName=LookupBox}" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-160" AllowsTransparency="True" StaysOpen="False">
@@ -90,7 +90,7 @@
             </Border>
 
             <!-- 端口表 -->
-            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,12,0" ClipToBounds="True">
+            <Border x:Name="TableCard" Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,12,0" ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                     <StackPanel Margin="12,10,12,8">
@@ -162,7 +162,11 @@
                     <!-- 选中行详情 -->
                     <Border x:Name="Detail" Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="#0F1622" CornerRadius="0,0,9,9" Padding="14,11" Visibility="Collapsed">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition Width="4*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto">
+                            <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition x:Name="DetailRiskCol" Width="4*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                             <StackPanel Margin="0,0,16,0">
                                 <StackPanel.Resources>
                                     <Style TargetType="TextBlock"><Setter Property="FontSize" Value="12.5" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="Margin" Value="0,2,0,0" /></Style>
@@ -173,9 +177,9 @@
                                 <TextBlock><Run Text="发布者  " Foreground="{StaticResource Muted}" /><Run Text="{Binding Publisher, Mode=OneWay}" /></TextBlock>
                                 <TextBlock Visibility="{Binding HasServices, Converter={StaticResource Vis}}" MaxHeight="50" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServicesDetail}"><Run Text="Windows 服务  " Foreground="{StaticResource Muted}" /><Run Text="{Binding ServicesDetail, Mode=OneWay}" /></TextBlock>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                            <StackPanel x:Name="DetailRisk" Grid.Column="1" Margin="0,0,14,0">
                                 <TextBlock Text="{Binding RiskFull}" Style="{StaticResource H}" FontSize="13" />
-                                <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer x:Name="ReasonScroll" MaxHeight="112" VerticalScrollBarVisibility="Auto">
                                     <ItemsControl ItemsSource="{Binding Reasons}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -190,9 +194,11 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                             </StackPanel>
-                            <UniformGrid Grid.Column="2" Columns="2" VerticalAlignment="Top" Width="206">
+                            </Grid>
+                            </ScrollViewer>
+                            <UniformGrid Grid.Column="1" Columns="2" VerticalAlignment="Top" Width="206">
                                 <UniformGrid.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="3" /><Setter Property="Padding" Value="4,6" /></Style></UniformGrid.Resources>
-                                <Button x:Name="ActTrust" Content="{Binding TrustText}" Tag="trust" Click="Act_Click" IsEnabled="{Binding CanTrust}" ToolTip="不再为该程序的这个端口弹通知；程序文件被替换后自动失效" />
+                                <Button x:Name="ActTrust" Content="{Binding TrustText}" Tag="trust" Click="Act_Click" IsEnabled="{Binding CanTrust}" ToolTip="不再为该程序的这个端口弹通知；程序文件被替换，或监听范围变大（例如从仅本机变成对局域网开放）后自动失效" />
                                 <Button Content="标为已知" Tag="ack" Click="Act_Click" IsEnabled="{Binding IsNew}" />
                                 <Button Content="打开位置" Tag="folder" Click="Act_Click" IsEnabled="{Binding CanOpenFolder}" />
                                 <Button Content="复制详情" Tag="copy" Click="Act_Click" />
@@ -205,7 +211,7 @@
             </Border>
 
             <!-- 雷达与最近事件 -->
-            <Grid Grid.Row="1" Grid.Column="1">
+            <Grid x:Name="SidePanel" Grid.Row="1" Grid.Column="1">
                 <Grid.RowDefinitions><RowDefinition Height="1.15*" /><RowDefinition Height="10" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <Border Style="{StaticResource Card}" Padding="12,9">
                     <DockPanel>
@@ -249,7 +255,7 @@
 
         <!-- 时间线 -->
         <Grid x:Name="TimePage" Grid.Row="1" Grid.Column="1" Margin="4,4,14,0" Visibility="Collapsed">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="170" /><RowDefinition /></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition x:Name="BarsRow" Height="170" /><RowDefinition /></Grid.RowDefinitions>
             <DockPanel Margin="0,2,0,10">
                 <Button x:Name="ExportBtn" DockPanel.Dock="Right" Content="导出 CSV" Style="{StaticResource Primary}" Click="Export_Click" ToolTip="导出当前时间范围和搜索条件下的事件" />
                 <TextBox x:Name="TimeSearch" DockPanel.Dock="Right" Width="230" Margin="0,0,8,0" Tag="搜索程序、端口、路径…" TextChanged="TimeSearch_Changed" />
@@ -258,11 +264,11 @@
                 <Button x:Name="NextDay" Content="&#xE76C;" FontFamily="{StaticResource Glyph}" Click="NextDay_Click" ToolTip="后一天" AutomationProperties.Name="后一天" />
                 <Button Content="今天" Click="Today_Click" Margin="12,0,0,0" />
                 <Button x:Name="LastNight" Content="昨晚" Click="LastNight_Click" Margin="6,0,0,0" ToolTip="昨天 18:00 到今天 08:00" />
-                <TextBlock x:Name="HourText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
+                <Border />
             </DockPanel>
             <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,10">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}"><Run Text="■" Foreground="{StaticResource Accent}" /><Run Text="打开   " /><Run Text="■" Foreground="#546685" /><Run Text="关闭   " /><Run Text="●" Foreground="{StaticResource Bad}" /><Run Text="含可疑端口   点击某一小时只看该时段" /></TextBlock>
+                    <DockPanel DockPanel.Dock="Top"><TextBlock x:Name="HourText" DockPanel.Dock="Right" Style="{StaticResource Sub}" Margin="14,0,0,0" /><TextBlock Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"><Run Text="■" Foreground="{StaticResource Accent}" /><Run Text="打开   " /><Run Text="■" Foreground="#546685" /><Run Text="关闭   " /><Run Text="●" Foreground="{StaticResource Bad}" /><Run Text="含可疑端口   点击某一小时只看该时段" /></TextBlock></DockPanel>
                     <l:HourBars x:Name="Bars" />
                 </DockPanel>
             </Border>
@@ -302,7 +308,7 @@
                                 <RadioButton x:Name="Scan2" GroupName="scan" Style="{StaticResource Chip}" Content="2 秒" Tag="2" Checked="Scan_Checked" />
                                 <RadioButton x:Name="Scan5" GroupName="scan" Style="{StaticResource Chip}" Content="5 秒" Tag="5" Checked="Scan_Checked" Margin="0" />
                             </StackPanel>
-                            <StackPanel><TextBlock Text="扫描间隔" /><TextBlock Text="推荐 1 秒。间隔更长会更晚发现新端口，也更容易漏掉短命端口。" Style="{StaticResource Sub}" /></StackPanel>
+                            <StackPanel><TextBlock Text="扫描间隔" /><TextBlock Text="推荐 1 秒。间隔更长会更晚发现新端口，也更容易漏掉短命端口。" Style="{StaticResource Sub}" TextWrapping="Wrap" /></StackPanel>
                         </DockPanel>
                         <CheckBox x:Name="SwNotify" Checked="Switch_Click" Unchecked="Switch_Click"><StackPanel><TextBlock Text="新端口弹 Windows 通知" /><TextBlock Text="关闭后仍会高亮并写入历史" Style="{StaticResource Sub}" /></StackPanel></CheckBox>
                     </StackPanel>
@@ -325,6 +331,22 @@
                                     <DockPanel Margin="0,5">
                                         <Button DockPanel.Dock="Right" Content="取消信任" Click="Untrust_Click" />
                                         <StackPanel Margin="0,0,12,0"><TextBlock><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding Describe, Mode=OneWay}" Foreground="{StaticResource Muted}" /></TextBlock><TextBlock Text="{Binding Program}" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis" /></StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="18,12" Margin="0,0,20,12">
+                    <StackPanel>
+                        <TextBlock Text="已封锁的端口" Style="{StaticResource H}" Margin="0,0,0,6" />
+                        <TextBlock x:Name="NoBlocked" Text="正在读取…" Style="{StaticResource Sub}" TextWrapping="Wrap" />
+                        <ItemsControl x:Name="BlockedList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,5">
+                                        <Button DockPanel.Dock="Right" Content="解封…" Click="Unblock_Click" AutomationProperties.Name="{Binding UnblockName}" />
+                                        <StackPanel Margin="0,0,12,0"><TextBlock TextTrimming="CharacterEllipsis"><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding Users, Mode=OneWay}" Foreground="{StaticResource Muted}" /></TextBlock><TextBlock Text="{Binding Rule.Name}" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis" /></StackPanel>
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

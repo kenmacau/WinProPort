@@ -3,7 +3,7 @@ namespace WinProPort.Core;
 /// <summary>判断风险所需的全部事实。纯数据，便于单元测试。</summary>
 public sealed record RiskFacts(
     Proto Proto, ushort Port, BindScope Scope, bool IsListener, string Name, string? Path,
-    SignatureInfo Signature, bool IsKernel = false, bool IsExited = false);
+    SignatureInfo Signature, bool IsKernel = false, bool IsExited = false, string? FileNote = null);
 
 /// <summary>
 /// 规则打分：每条规则给出一句人话原因。只说“可疑/留意”，从不断言是病毒。
@@ -63,6 +63,7 @@ public static class RiskEngine
             CheckIdentity(f, r);
             CheckLocation(f, r);
             CheckSignature(f, r);
+            if (f.FileNote is { } note) r.Add(new(note, 10));
             if (f.IsListener && ScriptHosts.Contains(f.Name))
                 r.Add(new($"{f.Name} 是脚本/命令行工具，平时很少需要监听端口", 30));
         }
@@ -80,7 +81,7 @@ public static class RiskEngine
                 _ => new("只监听本机地址，其他设备访问不到", 0),
             });
         }
-        return Finish(r);
+        return Finish(r) with { Provisional = !f.IsKernel && f.Signature.State == SignatureState.Pending };
     }
 
     private static RiskResult Finish(List<RiskReason> r)
