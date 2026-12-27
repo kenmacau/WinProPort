@@ -7,15 +7,25 @@ using System.Windows.Threading;
 namespace WinProPort;
 
 /// <summary>设置页“已封锁的端口”里的一项。</summary>
-public sealed record BlockedVm(FirewallRule Rule, string Users)
+public sealed record BlockedVm(FirewallRule Rule, string Users, bool Chinese)
 {
     public string Title => $"{(Rule.Proto == Proto.Tcp ? "TCP" : "UDP")} {Rule.Port}";
-    public string UnblockName => $"解封 {Title}";
+    public string UnblockName => L.T("UnblockName", Title);
+}
+
+/// <summary>设置页“关注列表”里的一项。</summary>
+public sealed record WatchVm(WatchItem Item, string Title, string Status)
+{
+    public string ButtonName => L.T("UnwatchName", Title);
 }
 
 /// <summary>历史事件的展示包装。</summary>
-public sealed class EventVm(HistoryEvent e)
+public sealed class EventVm(HistoryEvent e) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+    /// <summary>换了语言：所有文字重新取一遍。</summary>
+    public void Relabel() => PropertyChanged?.Invoke(this, new(""));
+
     private static Brush Res(string k) => (Brush)Application.Current.FindResource(k);
     public HistoryEvent Event => e;
     private DateTime Local => e.TimeUtc.ToLocalTime();
@@ -23,17 +33,22 @@ public sealed class EventVm(HistoryEvent e)
     public string FullTime => Local.ToString("MM-dd HH:mm:ss");
     public string PortText => e.Port is null ? "" : $"{e.Proto?.ToString().ToUpperInvariant()} {e.Port}";
     public string RiskText => e.RiskLabel ?? "";
+    public string KindText => e.KindLabel;
+    public string? Name => e.NameText;
+    public string? Note => e.NoteText;
+    public string? Publisher => e.PublisherText;
+    public string? Path => e.PathText;
     public string Glyph => e.Kind switch { EventKind.Opened => "▲", EventKind.Verified => "●", EventKind.Closed => "▽", EventKind.Action => "◆", _ => "■" };
     public Brush Brush => e.Kind == EventKind.Closed ? Res("Muted") : e.Kind is not (EventKind.Opened or EventKind.Verified) ? Res("Info")
         : e.Risk switch { RiskLevel.High => Res("Bad"), RiskLevel.Medium => Res("Warn"), _ => Res("Accent") };
-    public string Text => e.Port is null ? e.Note ?? "" : e.Kind == EventKind.Action ? $"{e.Note} · {PortText}" : e.Kind == EventKind.Verified ? $"{PortText} 核实为{RiskText} · {e.Name}" : $"{PortText} {e.KindLabel} · {e.Name}";
-    public string Tip => e.Port is null ? e.Note ?? "" : $"{PortText} {e.KindLabel}\n程序：{e.Name}（PID {e.Pid}）\n路径：{e.Path}\n风险：{RiskText}" + (e.Note is null ? "" : "\n" + e.Note);
-    public bool Match(string q) => q.Length == 0 || $"{PortText}\n{e.Name}\n{e.Path}\n{e.Address}\n{e.Pid}\n{e.Publisher}\n{e.Services}\n{e.Note}".Contains(q, StringComparison.OrdinalIgnoreCase);
+    public string Text => e.Port is null ? Note ?? "" : e.Kind == EventKind.Action ? L.T("EventAction", Note, PortText) : e.Kind == EventKind.Verified ? L.T("EventVerified", PortText, RiskText, Name) : L.T("EventPlain", PortText, KindText, Name);
+    public string Tip => e.Port is null ? Note ?? "" : L.T("EventTip", PortText, KindText, Name, e.Pid, Path, RiskText) + (Note is null ? "" : "\n" + Note);
+    public bool Match(string q) => q.Length == 0 || $"{PortText}\n{e.SearchText}".Contains(q, StringComparison.OrdinalIgnoreCase);
 }
 
 public partial class MainWindow : Window
 {
-    private const int MaxRecent = 60;
+    private const int MaxRecent = 60, MaxRangeHours = 7 * 24;
     private readonly App _app;
     private readonly WindowFrame _frame;
     private readonly ObservableCollection<RowVm> _rows = [];
@@ -48,7 +63,11 @@ public partial class MainWindow : Window
     private int _rangeHours = 24, _loadSeq;
     private List<EventVm> _range = [];
     private bool _loading = true, _askingClose, _quitOnClose;
+    private Msg? _say;
+    private List<FirewallRule>? _rules;
+    private bool _rulesRead;
     private (bool Narrow, bool Low)? _layout;
+    private bool _tight;
     private RowVm? Selected => Grid1.SelectedItem as RowVm;
     public WindowState RestoreState { get; private set; } = WindowState.Normal;
 
@@ -65,7 +84,7 @@ public partial class MainWindow : Window
         RestoreState = WindowState;
 
         _view = new(_rows) { Filter = Accept };
-        foreach (var p in new[] { nameof(RowVm.RiskScore), nameof(RowVm.IsNew), nameof(RowVm.Trusted), nameof(RowVm.State) }) _view.LiveFilteringProperties.Add(p);
+        foreach (var p in new[] { nameof(RowVm.RiskScore), nameof(RowVm.IsNew), nameof(RowVm.Trusted), nameof(RowVm.State), nameof(RowVm.IsIncoming) }) _view.LiveFilteringProperties.Add(p);
         _view.LiveSortingProperties.Add(nameof(RowVm.RiskScore));
         _view.LiveSortingProperties.Add(nameof(RowVm.SortRank));
         _view.IsLiveFiltering = true;
@@ -80,11 +99,17 @@ public partial class MainWindow : Window
         IsVisibleChanged += (_, _) => OnShownChanged();
         StateChanged += (_, _) => OnState();
         Root.SizeChanged += (_, _) => Arrange();
+        _frame.MoveSize += on => RadarView.Paused = on;
+        Deactivated += (_, _) => RadarView.Paused = false;
         Closing += OnClosing;
+        Closed += (_, _) => { if (!_app.Exiting) _app.Drawing.SetShown(false); _app.OnPresence(); };
+        SourceInitialized += (_, _) => ShowIcon(VisualTreeHelper.GetDpi(this).DpiScaleX);
+        DpiChanged += (_, e) => ShowIcon(e.NewDpi.DpiScaleX);
         LoadSettings();
         LoadRecent();
         ShowSaveProblem();
         ShowUndo();
+        ShowAway();
         _loading = false;
     }
 
@@ -124,45 +149,50 @@ public partial class MainWindow : Window
         NListen.Text = s.Listen.ToString();
         SListen.Text = $"TCP {s.Tcp} · UDP {s.Udp}";
         NConn.Text = s.Connections.ToString();
-        SConn.Text = $"另有 {s.Tracked - s.Connections} 个收尾/握手中";
+        SConn.Text = L.T("CardConnSub", s.Tracked - s.Connections);
         NNew.Text = s.New.ToString();
         NNew.Foreground = (Brush)FindResource(s.New > 0 ? "Accent" : "Text");
         NRisk.Text = s.High.ToString();
         NRisk.Foreground = (Brush)FindResource(s.High > 0 ? "Bad" : "Text");
-        SRisk.Text = $"另有 {s.Medium} 个值得留意";
+        SRisk.Text = L.T("CardRiskSub", s.Medium);
         AckAllBtn.IsEnabled = s.New > 0;
-        RadarSum.Text = $"本机 {s.Listen - s.Lan} · 局域网 {s.Lan}";
+        RadarSum.Text = L.T("RadarSum", s.Listen - s.Lan, s.Lan);
         if (listeners) RadarView.SetRows(_rows);
         if (LookupPopup.IsOpen) RunLookup();
+        ShowIncoming();
         ShowCount();
         ShowStatus();
     }
 
     private void ShowCount()
     {
-        CountText.Text = $"显示 {_view.Count} 条";
+        CountText.Text = L.T("Count", _view.Count);
         EmptyText.Visibility = _view.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = _app.Monitor.Latest.Version == 0 ? "正在读取端口…" : _search.Length > 0 ? "没有符合搜索条件的端口"
-            : _filter switch { "New" => "没有新增端口", "Risk" => "没有可疑或需要留意的端口", "Trust" => "还没有信任任何端口", _ => "没有数据" };
+        EmptyText.Text = L.T(_app.Monitor.Latest.Version == 0 ? "EmptyLoading" : _search.Length > 0 ? "EmptySearch"
+            : _filter switch { "New" => "EmptyNew", "Risk" => "EmptyRisk", "Trust" => "EmptyTrust", "In" => "EmptyIn", _ => "EmptyAll" });
     }
 
     private void ShowStatus()
     {
-        if (DateTime.UtcNow < _sayUntil) return;
+        if (DateTime.UtcNow < _sayUntil)
+        {
+            StatusText.Text = _say!.Text;
+            return;
+        }
         string? err = _app.Monitor.LastError;
         StatusDot.Fill = (Brush)FindResource(err is null ? "Good" : "Bad");
         StatusText.Foreground = (Brush)FindResource("Muted");
         var b = _app.Monitor.BaselineUtc;
         StatusText.Text = err is null
-            ? $"实时监控中 · 每 {_app.Settings.ScanSeconds} 秒扫描 · 基线记录于 {b?.ToLocalTime():yyyy-MM-dd HH:mm} · 数据只保存在本机"
-            : "扫描出错，正在重试：" + err;
+            ? L.T("StatusOk", _app.Settings.ScanSeconds, $"{b?.ToLocalTime():yyyy-MM-dd HH:mm}")
+            : L.T("StatusBad", err);
     }
 
     /// <summary>在状态栏显示一条操作结果。</summary>
-    public void Say(string text)
+    public void Say(Msg text)
     {
-        _sayUntil = DateTime.UtcNow.AddSeconds(8);
-        StatusText.Text = text;
+        (_say, _sayUntil) = (text, DateTime.UtcNow.AddSeconds(8));
+        StatusText.Text = text.Text;
         StatusText.Foreground = (Brush)FindResource("Text");
         StatusDot.Fill = (Brush)FindResource("Accent");
     }
@@ -173,6 +203,33 @@ public partial class MainWindow : Window
         var p = _app.SaveProblem;
         SaveBar.Visibility = p is null ? Visibility.Collapsed : Visibility.Visible;
         (SaveText.Text, SaveBar.ToolTip) = (p?.Text ?? "", p?.Detail);
+    }
+
+    /// <summary>离开期间摘要；没有就隐藏。</summary>
+    public void ShowAway()
+    {
+        var s = _app.Summary;
+        AwayBar.Visibility = s is null ? Visibility.Collapsed : Visibility.Visible;
+        if (s is null) return;
+        AwayText.Text = s.Text.Text;
+        AwayGo.ToolTip = L.T("AwayTip", $"{s.FromUtc.ToLocalTime():MM-dd HH:mm}", $"{s.ToUtc.ToLocalTime():MM-dd HH:mm}");
+        System.Windows.Automation.AutomationProperties.SetName(AwayGo, AwayText.Text + L.T("AwayView"));
+    }
+
+    private void AwayClose_Click(object sender, RoutedEventArgs e) => _app.CloseSummary();
+
+    /// <summary>时间线按整点显示，所以前后各放宽到整点；太长时只看最近七天。</summary>
+    private void AwayGo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_app.Summary is not { } s) return;
+        DateTime from = s.ViewFromUtc.ToLocalTime(), to = s.ViewToUtc.ToLocalTime();
+        from = from.Date.AddHours(from.Hour);
+        int hours = Math.Max(1, (int)Math.Ceiling((to - from).TotalHours));
+        if (hours > MaxRangeHours) (from, hours) = (from.AddHours(hours - MaxRangeHours), MaxRangeHours);
+        TimeSearch.Text = "";
+        SetRange(from, hours);
+        NavTime.IsChecked = true;
+        _app.CloseSummary();
     }
 
     private void ShowUndo() => UndoAckBtn.Visibility = _app.Monitor.CanUndoAcknowledgeAll ? Visibility.Visible : Visibility.Collapsed;
@@ -195,7 +252,9 @@ public partial class MainWindow : Window
         var old = _fresh.Where(f => f.Value <= now).Select(f => f.Key).ToList();
         foreach (var vm in old) { vm.Fresh = false; _fresh.Remove(vm); }
         if (old.Count > 0) RadarView.SetRows(_rows);
+        if (RadarView.Paused && !Win32.InMoveSize()) RadarView.Paused = false; // 万一没收到“结束”消息，最多一秒后也会恢复
         ShowStatus();
+        ShowIncoming(); // 时长
         if (now >= _nextFirewall) RefreshFirewall();
     }
 
@@ -214,14 +273,15 @@ public partial class MainWindow : Window
     /// <summary>列出本程序的全部封锁规则。规则和端口有没有程序在用无关，程序关掉后也能在这里解封。</summary>
     private void ShowBlocked(List<FirewallRule>? rules)
     {
+        (_rules, _rulesRead) = (rules, true);
         List<BlockedVm> items = [.. (rules ?? []).Select(rule =>
         {
             var users = _rows.Where(v => v.IsListener && v.Row.Proto == rule.Proto && v.Row.Port == rule.Port).Select(v => v.Name).Distinct().ToList();
-            return new BlockedVm(rule, users.Count == 0 ? "目前没有程序在用这个端口" : "正在使用：" + string.Join("、", users));
+            return new BlockedVm(rule, users.Count == 0 ? L.T("BlockedUnused") : L.T("BlockedUsed", L.List(users)), L.Chinese);
         })];
         // 内容没变就不重建，避免定时刷新时按钮在鼠标下闪动
         if (BlockedList.ItemsSource is not List<BlockedVm> cur || !cur.SequenceEqual(items)) BlockedList.ItemsSource = items;
-        NoBlocked.Text = rules is null ? "读取防火墙规则失败，暂时无法列出。" : "没有封锁任何端口。在仪表盘选中一行后点“封锁端口”，封锁后会列在这里。";
+        NoBlocked.Text = L.T(rules is null ? "SetBlockedFail" : "SetBlockedNone");
         NoBlocked.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -238,6 +298,7 @@ public partial class MainWindow : Window
             "Lan" => v.IsListener && v.Row.Scope != BindScope.Loopback,
             "Trust" => v.IsListener && v.Trusted,
             "Conn" => !v.IsListener,
+            "In" => v.IsIncoming,
             _ => true,
         };
         return ok && (_search.Length == 0 || v.SearchText.Contains(_search, StringComparison.OrdinalIgnoreCase));
@@ -247,8 +308,24 @@ public partial class MainWindow : Window
     {
         _filter = (string)((RadioButton)sender).Tag;
         if (_view is null) return;
+        bool incoming = _filter == "In";
+        foreach (var c in new[] { ColPeer, ColFrom, ColAge }) c.Visibility = incoming ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var c in new[] { ColProtocol, ColScope, ColPid, ColPublisher, ColRemote }) c.Visibility = incoming ? Visibility.Collapsed : Visibility.Visible;
+        FitIncoming();
         _view.Refresh();
+        ShowIncoming();
         ShowCount();
+    }
+
+    /// <summary>窄窗口看“正在连进来”时收窄程序和对方两列，让来自哪里、连了多久不用横向滚动就能看到。</summary>
+    private void FitIncoming()
+    {
+        bool tight = _filter == "In" && _layout is { Narrow: true };
+        if (tight == _tight) return; // 不动用户自己拖过的列宽
+        _tight = tight;
+        // 宽度是按语言绑定的：用 SetCurrentValue 临时盖住，离开时让绑定重新取值
+        if (tight) { ColProgram.SetCurrentValue(DataGridColumn.WidthProperty, new DataGridLength(118)); ColPeer.SetCurrentValue(DataGridColumn.WidthProperty, new DataGridLength(158)); }
+        else { BindingOperations.GetBindingExpression(ColProgram, DataGridColumn.WidthProperty)?.UpdateTarget(); ColPeer.Width = new(190); }
     }
 
     private void Card_Click(object sender, RoutedEventArgs e)
@@ -284,7 +361,7 @@ public partial class MainWindow : Window
     {
         NavDash.IsChecked = true;
         LookupPopup.IsOpen = false;
-        if (!_byKey.TryGetValue(key, out var vm)) { Say("这个端口已经关闭，可以在时间线里查看记录"); return; }
+        if (!_byKey.TryGetValue(key, out var vm)) { Say(new("SayClosedPort")); return; }
         if (!_view.Contains(vm))
         {
             SearchBox.Text = "";
@@ -300,6 +377,47 @@ public partial class MainWindow : Window
         Detail.DataContext = Selected;
         Detail.Visibility = Selected is null ? Visibility.Collapsed : Visibility.Visible;
         DetailScroll.ScrollToTop(); // 换一行后先看到风险，不停在上一行滚到的位置
+        ShowIncoming();
+    }
+
+    // ---------- 谁正在连进来 ----------
+
+    private const int MaxPeers = 5;
+    private DateTime _nextNets;
+
+    /// <summary>更新详情里“连进来”的说明和表格里的时长。只在窗口显示时由已有的刷新带动。</summary>
+    private void ShowIncoming()
+    {
+        if (_app.Monitor.Latest.Rows.Any(r => r.IsIncoming) && DateTime.UtcNow >= _nextNets) ReadNets();
+        if (_filter == "In") foreach (var vm in _rows) if (vm.IsIncoming) vm.RefreshPeer();
+        if (Selected is not { } s) return;
+        string? text = InDetail(s);
+        InBlock.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        if (InText.Text != text) InText.Text = text ?? "";
+    }
+
+    private string? InDetail(RowVm s)
+    {
+        if (!s.IsListener)
+        {
+            if (!s.IsIncoming) return null;
+            bool open = s.Row.Via is { } via && _byKey.ContainsKey(via);
+            if (s.Row.Dir == Direction.Uncertain) return L.T(s.Row.Via is null ? "InUnsureNoListener" : "InUnsureOther", s.AgeText);
+            return L.T("InOne", s.PeerText, s.AgeText) + (open ? "" : L.T("InListenerClosed"));
+        }
+        if (s.Row.Proto == Proto.Udp) return L.T("InUdp");
+        var peers = _rows.Where(v => v.IsIncoming && v.Row.Via == s.Row.Key).OrderBy(v => v.SeenMs).ToList();
+        if (peers.Count == 0) return L.T("InNone");
+        var lines = peers.Take(MaxPeers).Select(v => L.T("InPeer", v.Remote, v.PeerText, v.AgeText));
+        return L.T("InCount", peers.Count) + "\n" + string.Join("\n", lines) + (peers.Count > MaxPeers ? "\n" + L.T("InMore", peers.Count - MaxPeers) : "");
+    }
+
+    /// <summary>网卡地址很少变，一分钟内不重读。</summary>
+    private async void ReadNets()
+    {
+        _nextNets = DateTime.UtcNow.AddMinutes(1);
+        RowVm.Nets = await Task.Run(LocalNet.Read);
+        ShowIncoming();
     }
 
     private void Grid_RightDown(object sender, MouseButtonEventArgs e)
@@ -316,14 +434,18 @@ public partial class MainWindow : Window
             menu.Items.Add(i);
         }
         Add(vm.TrustText, "trust", vm.CanTrust);
-        if (!vm.Trusted) Add("信任该程序的所有端口", "trustall", vm.CanTrust, "适合浏览器等不断更换端口的程序");
-        Add("标为已知", "ack", vm.IsNew);
+        if (!vm.Trusted) Add(L.T("MenuTrustAll"), "trustall", vm.CanTrust, L.T("MenuTrustAllTip"));
+        Add(L.T("BtnAck"), "ack", vm.IsNew);
         menu.Items.Add(new Separator());
-        Add("打开文件位置", "folder", vm.CanOpenFolder);
-        Add("复制详情", "copy");
+        string port = $"{vm.Proto} {vm.Port}";
+        if (vm.IsListener) Add(L.T(_app.Watch.Has(WatchList.ForPort(vm.Row)) ? "MenuUnwatchPort" : "MenuWatchPort", port), "watchport", true, L.T("MenuWatchTip"));
+        Add(L.T(_app.Watch.Has(WatchList.ForProgram(vm.Row)) ? "MenuUnwatchProgram" : "MenuWatchProgram", vm.Name), "watchprogram", TrustRule.CanTrust(vm.Row.Process), L.T("MenuWatchTip"));
         menu.Items.Add(new Separator());
-        Add(vm.BlockText + "…", "block");
-        Add("结束进程…", "kill", vm.CanKill, vm.KillBlock);
+        Add(L.T("MenuFolder"), "folder", vm.CanOpenFolder);
+        Add(L.T("BtnCopy"), "copy");
+        menu.Items.Add(new Separator());
+        Add(L.T("MenuMore", vm.BlockText), "block");
+        Add(L.T("MenuMore", L.T("BtnKill")), "kill", vm.CanKill, vm.KillBlock);
         Grid1.ContextMenu = menu;
     }
 
@@ -339,29 +461,9 @@ public partial class MainWindow : Window
 
     private void RunLookup()
     {
-        string text = LookupBox.Text.Trim();
-        if (text.Length == 0) { LookupPopup.IsOpen = false; return; }
-        List<RowVm> hits = [];
-        if (!ushort.TryParse(text, out var port) || port == 0)
-            (LookupTitle.Text, LookupSub.Text) = ("请输入 1–65535 的端口号", "");
-        else
-        {
-            var all = _rows.Where(r => r.Port == port).OrderByDescending(r => r.IsListener).ToList();
-            hits = [.. all.Where(r => r.IsListener)];
-            int conns = all.Count - hits.Count;
-            if (hits.Count > 0)
-            {
-                LookupTitle.Text = $"端口 {port} 正被 {string.Join("、", hits.Select(h => h.Name).Distinct())} 占用";
-                LookupSub.Text = conns > 0 ? $"另有 {conns} 个使用该端口的连接" : "";
-            }
-            else if (conns > 0)
-            {
-                hits = [.. all.Take(5)];
-                LookupTitle.Text = $"端口 {port} 没有程序在监听，但有 {conns} 个连接正在使用";
-                LookupSub.Text = "以下是正在使用它的程序";
-            }
-            else (LookupTitle.Text, LookupSub.Text) = ($"端口 {port} 目前空闲", "没有程序在监听或使用它");
-        }
+        if (PortLookup.Find(LookupBox.Text, _rows.Select(r => r.Row)) is not { } found) { LookupPopup.IsOpen = false; return; }
+        (LookupTitle.Text, LookupSub.Text) = (found.Title.Text, found.Sub?.Text ?? "");
+        List<RowVm> hits = [.. found.Hits.Select(r => _byKey[r.Key])];
         // 内容没变就不重建列表，避免每秒刷新时按钮在鼠标下闪动
         if (LookupList.ItemsSource is not List<RowVm> cur || !cur.SequenceEqual(hits)) LookupList.ItemsSource = hits;
         LookupPopup.HorizontalOffset = LookupBox.ActualWidth - 462; // 右边对齐输入框，窄屏时不会伸到窗口外
@@ -384,58 +486,86 @@ public partial class MainWindow : Window
             case "locate": Locate(row.Key); break;
             case "folder": App.OpenFolder(row.Process.Path!); break;
             case "copy":
-                try { Clipboard.SetDataObject(vm.Details(), true); Say("已复制详情"); }
-                catch (System.Runtime.InteropServices.COMException) { Say("剪贴板正被其他程序占用，请重试"); }
+                try { Clipboard.SetDataObject(vm.Details(), true); Say(new("SayCopied")); }
+                catch (System.Runtime.InteropServices.COMException) { Say(new("SayClipboard")); }
                 break;
-            case "ack": _app.Monitor.Acknowledge([row]); Say($"已把端口 {row.Port} 标为已知"); break;
+            case "ack": _app.Monitor.Acknowledge([row]); Say(new("SayAcked", $"{row.Port}")); break;
             case "trust" when row.Trusted:
                 _app.Monitor.RemoveTrust(row);
-                _app.Monitor.LogAction(row, "取消信任");
-                AfterTrust($"已取消对 {vm.Name} 的信任");
+                _app.Monitor.LogAction(row, new("NoteUntrust"));
+                AfterTrust(new("SayUntrusted", vm.Name));
                 break;
             case "trust" or "trustall":
-                if (!TrustRule.CanTrust(row.Process)) { Say("无法核实这个程序的身份，不能信任"); break; }
-                if (row.Signature.State == SignatureState.Pending) { Say("签名还在检查，请稍后再试"); break; }
+                if (!TrustRule.CanTrust(row.Process)) { Say(new("SayCantTrust")); break; }
+                if (row.Signature.State == SignatureState.Pending) { Say(new("SayTrustPending")); break; }
                 bool all = act == "trustall";
-                if (row.Risk.Level == RiskLevel.High && !ConfirmDialog.Ask(this, $"信任 {vm.Name}？", $"它目前被标为“可疑”：\n{vm.ReasonTip}",
-                    "信任后不再为它弹通知，也不再计入可疑数。请确认你认识这个程序。", "仍然信任", true)) break;
-                if (all && !ConfirmDialog.Ask(this, $"信任 {vm.Name} 的所有端口？", $"路径：{vm.PathText}",
-                    "影响：\n• 它现在和以后打开的任何端口都不再弹通知，不限监听范围，包括对局域网开放的端口\n• 程序文件换成别的发布者或内容后，信任自动失效\n• 只想信任眼前这一个端口，请改用“信任此端口”", "信任所有端口", false)) break;
+                if (row.Risk.Level == RiskLevel.High && !ConfirmDialog.Ask(this, new("AskTrust", vm.Name), new("AskTrustBody", vm.ReasonsMsg),
+                    new("AskTrustImpact"), new("AskTrustYes"), true)) break;
+                if (all && !ConfirmDialog.Ask(this, new("AskTrustAll", vm.Name), new("CopyPath", vm.PathText),
+                    new("AskTrustAllImpact"), new("AskTrustAllYes"), false)) break;
                 _app.Monitor.AddTrust(TrustRule.For(row, all));
-                _app.Monitor.LogAction(row, all ? "信任该程序的所有端口" : "信任此端口");
-                AfterTrust($"已信任 {vm.Name}" + (all ? " 的所有端口" : $" 的端口 {row.Port}（{vm.ScopeText}）"));
+                _app.Monitor.LogAction(row, new(all ? "NoteTrustAll" : "NoteTrust"));
+                AfterTrust(all ? new("SayTrustedAll", vm.Name) : new("SayTrusted", vm.Name, $"{row.Port}", AddressText.ScopeMsg(row.Scope)));
                 break;
+            case "watchport": ToggleWatch(WatchList.ForPort(row)); break;
+            case "watchprogram": ToggleWatch(WatchList.ForProgram(row)); break;
             case "kill": await Kill(vm, row); break;
             case "block": await Block(vm, row); break;
         }
     }
 
-    private void AfterTrust(string msg)
+    private static string WatchTitle(WatchItem i) => i.Program is null ? $"{(i.Proto == Proto.Tcp ? "TCP" : "UDP")} {i.Port}" : Stored.Show(i.Name ?? i.Program);
+
+    private void ToggleWatch(WatchItem item)
+    {
+        string title = WatchTitle(item);
+        bool had = _app.Watch.Has(item);
+        if (had) _app.Watch.Remove(item);
+        else if (!_app.Watch.Add(item, _app.Monitor.Latest)) { Say(new("SayWatchFull", WatchData.Max)); return; }
+        var msg = new Msg(had ? "SayUnwatched" : "SayWatched", title);
+        Say(_app.SaveWatch() ? msg : new("SayNotSaved", msg));
+        ShowWatch();
+    }
+
+    private void Unwatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is WatchVm v) ToggleWatch(v.Item);
+    }
+
+    /// <summary>设置页里的关注列表；没停在设置页时不更新。</summary>
+    public void ShowWatch()
+    {
+        if (NavSet.IsChecked != true) return;
+        List<WatchVm> items = [.. _app.Watch.Items.Select(i => new WatchVm(i, WatchTitle(i), _app.Watch.Status(i).Text))];
+        if (WatchItems.ItemsSource is not List<WatchVm> cur || !cur.SequenceEqual(items)) WatchItems.ItemsSource = items;
+    }
+
+    private void AfterTrust(Msg msg)
     {
         bool saved = _app.SaveSettings();
-        Say(saved ? msg : msg + "，但没有保存成功，退出后可能失效");
+        Say(saved ? msg : new("SayNotSaved", msg));
         LoadSettings();
     }
 
     private async Task Kill(RowVm vm, PortRow row)
     {
-        if (vm.KillBlock is { } why) { Say(why); return; }
+        if (vm.KillBlock is { } why) { Say(Msg.Raw(why)); return; }
         var id = row.Process.Id;
         LookupPopup.IsOpen = false;
         int ports = _rows.Count(r => r.IsListener && r.Row.Process.Id == id);
-        string svc = vm.HasServices ? $"\n• 会同时停止它承载的服务：{vm.Services}" : "";
-        if (!ConfirmDialog.Ask(this, $"结束 {vm.Name}（PID {id.Pid}）？", $"路径：{vm.PathText}\n父进程：{vm.Parent}",
-            $"影响：\n• 程序会立即关闭，未保存的内容会丢失\n• 它占用的 {ports} 个监听端口会一起关闭{svc}\n• 部分程序可能会自动重新启动", "结束进程", true)) return;
+        var svc = vm.HasServices ? new Msg("AskKillServices", vm.Services) : null;
+        if (!ConfirmDialog.Ask(this, new("AskKill", vm.Name, id.Pid), new("AskKillBody", vm.PathText, Stored.Msg(row.Process.ParentText)),
+            new("AskKillImpact", ports, svc), new("BtnKill"), true)) return;
         var r = await Task.Run(() => ProcessKiller.Kill(id));
         if (r == KillResult.AccessDenied)
         {
-            if (!ConfirmDialog.Ask(this, "需要管理员权限", $"{vm.Name} 以更高权限运行。继续后 Windows 会弹出用户账户控制 (UAC) 窗口。",
-                "提权后的助手会重新核对 PID 和进程启动时间，只处理这一个进程，完成后立即退出。", "继续", false)) return;
+            if (!ConfirmDialog.Ask(this, new("AskElevate"), new("AskElevateBody", vm.Name),
+                new("AskElevateImpact"), new("AskElevateYes"), false)) return;
             int? code = await Elevation.RunAsync(Environment.ProcessPath!, ProcessKiller.ElevatedArgs(id));
             r = code is null ? KillResult.Cancelled : Enum.IsDefined((KillResult)code.Value) ? (KillResult)code.Value : KillResult.Failed;
         }
-        _app.Monitor.LogAction(row, r == KillResult.Success ? "结束进程" : "结束进程未成功：" + ProcessKiller.Describe(r));
-        Say($"{vm.Name}：{ProcessKiller.Describe(r)}");
+        _app.Monitor.LogAction(row, r == KillResult.Success ? new("NoteKilled") : new("NoteKillFailed", ProcessKiller.DescribeMsg(r)));
+        Say(new("SayKill", vm.Name, ProcessKiller.DescribeMsg(r)));
     }
 
     private async Task Block(RowVm vm, PortRow row)
@@ -450,42 +580,40 @@ public partial class MainWindow : Window
         await SetBlocked(r, true, note => _app.Monitor.LogAction(r.Proto, r.Port, note));
     }
 
-    private async Task SetBlocked(FirewallRule target, bool unblock, Action<string> log)
+    private async Task SetBlocked(FirewallRule target, bool unblock, Action<Msg> log)
     {
         string port = $"{(target.Proto == Proto.Tcp ? "TCP" : "UDP")} {target.Port}", rule = target.Name;
         bool go = unblock
-            ? ConfirmDialog.Ask(this, $"解封 {port}？", $"将删除 WinProPort 自己创建的防火墙规则：\n{rule}", "影响：其他设备能否访问该端口，将重新由你原有的防火墙规则决定。Windows 会弹出 UAC 窗口。", "解封", false)
-            : ConfirmDialog.Ask(this, $"封锁 {port}？", $"将添加一条入站阻止规则：\n{rule}",
-                "影响：\n• 其他设备无法再连接这个端口，对所有程序生效\n• 本机自己访问（127.0.0.1）不受影响，程序也不会被关闭\n• Windows 会弹出 UAC 窗口；规则会一直保留，之后可随时在“设置 → 已封锁的端口”里解封，程序关掉后也可以", "封锁", true);
+            ? ConfirmDialog.Ask(this, new("AskUnblock", port), new("AskUnblockBody", rule), new("AskUnblockImpact"), new("AskUnblockYes"), false)
+            : ConfirmDialog.Ask(this, new("AskBlock", port), new("AskBlockBody", rule), new("AskBlockImpact"), new("AskBlockYes"), true);
         if (!go) return;
         int? code = await Elevation.RunAsync(Firewall.NetshPath, unblock ? Firewall.UnblockArgs(rule) : Firewall.BlockArgs(target.Proto, target.Port));
         // 以实际规则为准，而不是只看退出码
         bool? exists = await Task.Run(() => Firewall.ReadOwnRules()?.Any(r => r.Name == rule));
         bool ok = code == 0 && exists == !unblock;
-        string what = unblock ? "解封" : "封锁";
-        log(ok ? $"防火墙{what}端口" : $"防火墙{what}未完成");
-        Say(ok ? $"已{what} {port}" : code is null ? "已取消，没有做任何更改" : exists is null ? $"{what}结果未知：读不到防火墙规则" : $"{what}失败（netsh 返回 {code}），防火墙规则没有变化");
+        log(new((ok, unblock) switch { (true, true) => "NoteUnblocked", (true, false) => "NoteBlocked", (false, true) => "NoteUnblockFailed", _ => "NoteBlockFailed" }));
+        Say(ok ? new(unblock ? "SayUnblocked" : "SayBlocked", port) : code is null ? new("SayCancelled") : exists is null ? new(unblock ? "SayUnblockUnknown" : "SayBlockUnknown")
+            : new(unblock ? "SayUnblockFailed" : "SayBlockFailed", code));
         RefreshFirewall();
     }
 
     private void AckAll_Click(object sender, RoutedEventArgs e)
     {
         var plan = _app.Monitor.PlanAcknowledgeAll();
-        if (plan.Count == 0) { Say("现在没有新增端口"); return; }
-        string risk = plan.Notable == 0 ? "其中没有“留意”以上的。" : $"其中 {plan.Notable} 个是“留意”以上（可疑 {plan.High} 个，留意 {plan.Notable - plan.High} 个），请先确认你认识它们。";
-        if (plan.Checking > 0) risk += $"\n有 {plan.Checking} 个的签名还在检查，等级可能会升高。";
-        if (!ConfirmDialog.Ask(this, $"把 {plan.Count} 个新增端口全部标为已知？", risk,
-            "影响：\n• 这些端口不再算“新增”，以后同一程序再打开它们也不弹通知，除非程序文件变了\n• 风险等级不变，可疑的仍会标出来\n• 执行后可以在窗口底部撤销", "全部标为已知", true) || _app.Exiting) return;
+        if (plan.Count == 0) { Say(new("SayNoNew")); return; }
+        var risk = Msg.Join(plan.Notable == 0 ? new("AskAckAllNone") : new("AskAckAllSome", plan.Notable, plan.High, plan.Notable - plan.High),
+            plan.Checking > 0 ? new("AskAckAllChecking", plan.Checking) : null);
+        if (!ConfirmDialog.Ask(this, new("AskAckAll", plan.Count), risk, new("AskAckAllImpact"), new("AskAckAllYes"), true) || _app.Exiting) return;
         var (done, skipped) = _app.Monitor.AcknowledgeAll(plan);
         ShowUndo();
-        Say((done > 0 ? $"已把 {done} 个端口标为已知" : "没有标记任何端口") + (skipped > 0 ? $"；{skipped} 个在你确认期间有变化，没有处理" : ""));
+        Say(Msg.Join(done > 0 ? new("SayAckedAll", done) : new("SayAckedNone"), skipped > 0 ? new("SaySkipped", skipped) : null));
     }
 
     private void UndoAck_Click(object sender, RoutedEventArgs e)
     {
         var (restored, kept) = _app.Monitor.UndoAcknowledgeAll();
         ShowUndo();
-        Say($"已撤销：{restored} 个端口恢复成标记前的状态" + (kept > 0 ? $"；{kept} 个之后又有别的操作，保持现状" : ""));
+        Say(Msg.Join(new("SayUndone", restored), kept > 0 ? new("SayUndoKept", kept) : null));
     }
 
     // ---------- 事件与时间线 ----------
@@ -519,13 +647,19 @@ public partial class MainWindow : Window
     {
         int seq = ++_loadSeq;
         DateTime from = _rangeStart, to = from.AddHours(_rangeHours);
-        DayText.Text = _rangeHours == 24 ? from.ToString("yyyy年M月d日 dddd") : $"{from:M月d日 HH}:00 – {to:M月d日 HH}:00";
+        ShowDay();
         NextDay.IsEnabled = from.Date < DateTime.Today;
         var list = await Task.Run(() => _app.History.Read(from.ToUniversalTime(), to.ToUniversalTime()));
         if (seq != _loadSeq) return;
         list.Reverse();
         _range = [.. list.Select(e => new EventVm(e))];
         ShowRange();
+    }
+
+    private void ShowDay()
+    {
+        string Hour(DateTime t) => t.ToString(L.T("HourFormat"), L.Culture);
+        DayText.Text = _rangeHours == 24 && _rangeStart.Hour == 0 ? _rangeStart.ToString(L.T("DayFormat"), L.Culture) : L.T("HourRange", Hour(_rangeStart), Hour(_rangeStart.AddHours(_rangeHours)));
     }
 
     private List<EventVm> Shown()
@@ -542,8 +676,10 @@ public partial class MainWindow : Window
         var shown = Shown();
         TimeGrid.ItemsSource = shown;
         TimeEmpty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        HourText.Text = (Bars.Selected < 0 ? "" : $"只看 {_rangeStart.AddHours(Bars.Selected):HH}:00–{_rangeStart.AddHours(Bars.Selected + 1):HH}:00 · ") + $"{shown.Count} 条";
+        ShowHour(shown.Count);
     }
+
+    private void ShowHour(int count) => HourText.Text = Bars.Selected < 0 ? L.T("HourAll", count) : L.T("HourOnly", $"{_rangeStart.AddHours(Bars.Selected):HH}", $"{_rangeStart.AddHours(Bars.Selected + 1):HH}", count);
 
     private void TimeSearch_Changed(object sender, TextChangedEventArgs e) => ShowRange();
     private void PrevDay_Click(object sender, RoutedEventArgs e) => SetRange(_rangeStart.Date.AddDays(-1), 24);
@@ -555,7 +691,7 @@ public partial class MainWindow : Window
 
     private async void Export(List<HistoryEvent>? events)
     {
-        var d = new Microsoft.Win32.SaveFileDialog { Filter = "CSV 文件|*.csv", FileName = $"WinProPort-历史-{DateTime.Now:yyyyMMdd-HHmm}.csv" };
+        var d = new Microsoft.Win32.SaveFileDialog { Filter = L.T("CsvFilter") + "|*.csv", FileName = L.T("CsvName", $"{DateTime.Now:yyyyMMdd-HHmm}") };
         if (d.ShowDialog(this) != true) return;
         try
         {
@@ -566,9 +702,9 @@ public partial class MainWindow : Window
                 CsvExport.Write(w, list);
                 return list.Count;
             });
-            Say($"已导出 {n} 条到 {d.FileName}");
+            Say(new("SayExported", n, d.FileName));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("导出失败：" + e.Message); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say(new("SayExportFailed", e.Message)); }
     }
 
     // ---------- 设置 ----------
@@ -581,13 +717,20 @@ public partial class MainWindow : Window
         (s.ScanSeconds switch { 2 => Scan2, 5 => Scan5, _ => Scan1 }).IsChecked = true;
         SwNotify.IsChecked = s.Notifications;
         (s.NotifyAllPorts ? NotifyAll : NotifyNotable).IsChecked = true;
+        (s.Language switch { LanguageRule.Chinese => LangZh, LanguageRule.English => LangEn, _ => LangSystem }).IsChecked = true;
+        LangSub.Text = L.T(L.HasChinese ? "SetLanguageSub" : "SetLanguageMissing");
         SwTray.IsChecked = s.CloseToTray;
+        SwDrawing.IsChecked = s.SmoothDrawing;
+        ShowDrawing();
         SwMini.IsChecked = s.MiniVisible;
         SwAuto.IsChecked = AutoStart.IsEnabled(Environment.ProcessPath!);
+        ShowHotkey();
         var trust = _app.Monitor.TrustRules();
         TrustList.ItemsSource = trust;
         NoTrust.Visibility = trust.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        DataText.Text = $"所有数据只保存在本机：{_app.DataDir}\n历史最多保留约 10 万条（40 MB），超出后自动丢弃最旧的部分。历史只记录监听端口的打开和关闭，不记录每条网络连接，也不记录系统服务频繁更换的临时 UDP 端口。";
+        DataText.Text = L.T("SetDataText", _app.DataDir);
+        if (WatchItems.ItemsSource != null) WatchItems.ItemsSource = null; // 换语言后重建，按钮的读屏文字才会跟着变
+        ShowWatch();
         _loading = was;
     }
 
@@ -596,6 +739,40 @@ public partial class MainWindow : Window
         if (_loading) return;
         _app.Settings.ScanSeconds = int.Parse((string)((RadioButton)sender).Tag);
         _app.SaveSettings();
+    }
+
+    private void Lang_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        string tag = (string)((RadioButton)sender).Tag;
+        // 先让按钮自己画成选中，再换语言
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _app.SetLanguage(tag));
+    }
+
+    /// <summary>
+    /// 换了语言：XAML 里的固定文字自己会变，这里补上代码里写进去的。窗口、数据行和列表都是原来那些，
+    /// 所以选中项、筛选、搜索、滚动位置和当前页面都不动。
+    /// </summary>
+    public void Relabel()
+    {
+        foreach (var vm in _rows) vm.Relabel();
+        foreach (var v in _events) v.Relabel();
+        foreach (var v in _range) v.Relabel();
+        // 按文字排序或正在搜索时，顺序和结果要按新文字重算
+        if (_search.Length > 0 || _view.SortDescriptions[0].PropertyName is nameof(RowVm.ScopeText) or nameof(RowVm.State) or nameof(RowVm.Publisher) or nameof(RowVm.Name) or nameof(RowVm.PathText) or nameof(RowVm.PeerText)) _view.Refresh();
+        if (Grid1.ContextMenu is { IsOpen: true } menu) menu.IsOpen = false;
+        _layout = null;
+        Arrange();
+        Sync(_app.Monitor.Latest, Stats.From(_app.Monitor.Latest.Rows));
+        LoadSettings();
+        if (_rulesRead) ShowBlocked(_rules);
+        ShowSaveProblem();
+        ShowAway();
+        ShowMax();
+        ShowDay();
+        ShowHour((TimeGrid.ItemsSource as List<EventVm>)?.Count ?? 0);
+        Bars.InvalidateVisual();
+        RadarView.InvalidateVisual();
     }
 
     private void NotifyLevel_Checked(object sender, RoutedEventArgs e)
@@ -611,31 +788,87 @@ public partial class MainWindow : Window
         if (_loading) return;
         if (sender == SwNotify) s.Notifications = SwNotify.IsChecked == true;
         else if (sender == SwTray) s.CloseToTray = SwTray.IsChecked == true;
+        else if (sender == SwDrawing) _app.Drawing.SetEnabled(s.SmoothDrawing = SwDrawing.IsChecked == true);
         else if (sender == SwMini) _app.SetMini(SwMini.IsChecked == true);
         else if (sender == SwAuto)
         {
             try { AutoStart.Set(SwAuto.IsChecked == true, Environment.ProcessPath!); }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { Say("修改启动项失败：" + ex.Message); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { Say(new("SayAutoFailed", ex.Message)); }
             LoadSettings();
         }
         _app.SaveSettings();
+    }
+
+    /// <summary>开关下面的说明；打开了却没用上显卡时写明原因。</summary>
+    public void ShowDrawing()
+    {
+        string? why = _app.Drawing.State switch { DrawingState.Remote => "DrawingRemote", DrawingState.NoGpu => "DrawingNoGpu", DrawingState.Failed => "DrawingFailed", _ => null };
+        DrawingText.Text = L.T(why ?? "SetDrawingSub");
+        DrawingText.Foreground = (Brush)FindResource(why is null ? "Muted" : "Warn");
+    }
+
+    /// <summary>正在设置里按新组合：这时按到现有的快捷键不弹小窗口。</summary>
+    public bool CapturingHotkey => HotkeyBox.IsKeyboardFocused;
+
+    /// <summary>开关只反映真实状态：登记失败就是关着的。</summary>
+    private void ShowHotkey(string? typing = null, Msg? note = null)
+    {
+        bool was = _loading;
+        _loading = true;
+        SwHotkey.IsChecked = _app.Hotkey != null;
+        _loading = was;
+        HotkeyBox.Text = typing ?? _app.Settings.Hotkey;
+        note ??= _app.HotkeyProblem;
+        HotkeyText.Text = note?.Text ?? L.T(CapturingHotkey ? "HotkeyCapture" : "HotkeyIdle");
+        HotkeyText.Foreground = (Brush)FindResource(note is null ? "Muted" : "Warn");
+    }
+
+    private void Hotkey_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        if (!_app.SetHotkey(SwHotkey.IsChecked == true, HotkeyCombo.Parse(_app.Settings.Hotkey)!.Value))
+        {
+            _app.Settings.HotkeyOn = false; // 亲手打开却没成功：就是没开，下次启动也不再试
+            _app.SaveSettings();
+        }
+        ShowHotkey();
+    }
+
+    private void Hotkey_Focus(object sender, KeyboardFocusChangedEventArgs e) => ShowHotkey();
+
+    private void Hotkey_KeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key switch { Key.System => e.SystemKey, Key.ImeProcessed => e.ImeProcessedKey, _ => e.Key };
+        uint mods = (uint)(Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Control | ModifierKeys.Shift));
+        if (key is Key.Tab or Key.Escape || (mods == 0 && key is Key.Enter or Key.Space)) return; // 键盘操作仍能离开这里
+        e.Handled = true;
+        TryHotkey(mods, key);
+    }
+
+    private void TryHotkey(uint mods, Key key)
+    {
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) { ShowHotkey(HotkeyCombo.Prefix(mods) + "…"); return; }
+        var combo = new HotkeyCombo(mods, (uint)KeyInterop.VirtualKeyFromKey(key));
+        if (!combo.IsValid) { ShowHotkey(null, new("HotkeyInvalid")); return; }
+        if (_app.SetHotkey(_app.Hotkey != null || _app.Settings.HotkeyOn, combo)) Say(new("SayHotkey", combo.ToString()));
+        ShowHotkey();
     }
 
     private void Untrust_Click(object sender, RoutedEventArgs e)
     {
         if (((Button)sender).DataContext is not TrustRule r) return;
         _app.Monitor.RemoveTrust(r);
-        AfterTrust($"已取消对 {r.Name} 的信任");
+        AfterTrust(new("SayUntrusted", r.Name));
     }
 
     private void OpenData_Click(object sender, RoutedEventArgs e) => App.OpenFolder(_app.DataDir);
 
     private void Rebase_Click(object sender, RoutedEventArgs e)
     {
-        if (!ConfirmDialog.Ask(this, "重新记录基线？", "把当前打开的所有监听端口都当作“已知”。", "影响：现有的“新增”标记会清空。可疑和高风险项仍会照常标出，不会因为进了基线就当作安全。", "重新记录", false)) return;
+        if (!ConfirmDialog.Ask(this, new("AskRebase"), new("AskRebaseBody"), new("AskRebaseImpact"), new("AskRebaseYes"), false)) return;
         _app.Monitor.ResetBaseline();
         ShowUndo();
-        Say("已重新记录基线");
+        Say(new("NoteRebaseline"));
     }
 
     // ---------- 窗口 ----------
@@ -667,7 +900,7 @@ public partial class MainWindow : Window
         }
         LookupCard.Padding = low ? new(5) : new(narrow ? 10 : 14, 9, narrow ? 10 : 14, 9);
         LookupBox.Margin = new(0, low ? 0 : 7, 0, 0);
-        LookupBox.Tag = narrow ? "端口号查占用" : "输入端口号，例如 8080";
+        LookupBox.Tag = L.T(narrow ? "LookupHintShort" : "LookupHint");
         LookupBox.FontSize = narrow ? 13 : 15;
 
         DetailRiskCol.Width = narrow ? new(0) : new(4, GridUnitType.Star);
@@ -687,9 +920,15 @@ public partial class MainWindow : Window
         DetailScroll.MaxHeight = low ? 112 : narrow ? 240 : double.PositiveInfinity;
         Detail.Padding = low ? new(12, 6, 8, 6) : new(14, 11, 14, 11);
 
-        TimeSearch.Width = narrow ? 150 : 230;
-        DayText.MinWidth = narrow ? 160 : 190;
+        TimeSearch.Width = narrow ? 166 : 230;
+        DayText.MinWidth = narrow ? 130 : 190;
+        DayText.Margin = new(narrow ? 5 : 12, 0, narrow ? 5 : 12, 0);
+        DayText.FontSize = narrow ? 13 : 15;
+        TodayBtn.Margin = new(narrow ? 6 : 12, 0, 0, 0);
+        foreach (var b in new[] { PrevDay, NextDay, TodayBtn, LastNight }) b.Padding = new(narrow ? 8 : 12, 5, narrow ? 8 : 12, 5);
         BarsRow.Height = new(low ? 120 : 170);
+        foreach (var c in Chips.Children.OfType<RadioButton>()) c.Margin = new(0, 0, narrow ? 3 : 6, 0);
+        FitIncoming();
     }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -714,20 +953,35 @@ public partial class MainWindow : Window
             RestoreState = WindowState;
         }
         MaxBtn.Content = max ? "\uE923" : "\uE922";
-        System.Windows.Automation.AutomationProperties.SetName(MaxBtn, max ? "还原" : "最大化");
+        ShowMax();
         OnShownChanged();
     }
+
+    /// <summary>标题栏图标约 20 逻辑像素：按当前缩放挑最接近的一张，一个像素对一个像素显示。</summary>
+    private void ShowIcon(double scale)
+    {
+        var frames = System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/WinProPort;component/Assets/app.ico"), System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
+        var f = frames[IconSize.Nearest([.. frames.Select(x => x.PixelWidth)], 20 * scale)];
+        TitleIcon.Source = f;
+        TitleIcon.Width = TitleIcon.Height = f.PixelWidth / scale;
+    }
+
+    private void ShowMax() => System.Windows.Automation.AutomationProperties.SetName(MaxBtn, L.T(WindowState == WindowState.Maximized ? "Restore" : "Maximize"));
 
     private void OnShownChanged()
     {
         bool active = IsVisible && WindowState != WindowState.Minimized;
         _tick.IsEnabled = active;
+        RadarView.Paused = false;
+        if (!_app.Exiting) _app.Drawing.SetShown(active);
         if (active) Sync(_app.Monitor.Latest, Stats.From(_app.Monitor.Latest.Rows));
         else
         {
             foreach (var vm in _fresh.Keys) vm.Fresh = false;
             _fresh.Clear();
+            RadarView.SetRows(_rows); // 高亮清掉了，雷达也要知道，否则波纹会一直跑
         }
+        _app.OnPresence();
     }
 
     public void SavePlacement()
@@ -746,8 +1000,7 @@ public partial class MainWindow : Window
         try
         {
             if (!_app.Exiting)
-                toTray = ConfirmDialog.Choose(this, "缩到系统托盘继续监控？", "关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有值得留意的新端口时仍会提醒你。",
-                    "要真正退出：右键托盘图标 → 退出。\n这个行为可以在“设置”里修改。选了“缩到托盘”或“直接退出”后，此提示不再出现。", "缩到托盘", "直接退出");
+                toTray = ConfirmDialog.Choose(this, new("AskClose"), new("AskCloseBody"), new("AskCloseImpact"), new("AskCloseTray"), new("AskCloseQuit"));
         }
         finally { _askingClose = false; }
         if (_app.Exiting || toTray is not { } tray) return; // 提示开着时从托盘菜单退出了，或者选了取消

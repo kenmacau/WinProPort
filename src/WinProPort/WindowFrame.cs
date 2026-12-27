@@ -12,6 +12,9 @@ internal sealed class WindowFrame
     private readonly Window _window;
     private readonly Button _maxButton;
 
+    /// <summary>用户开始（true）或结束（false）拖动、改大小。中途按 Esc 或失去鼠标，系统也会发“结束”。</summary>
+    public event Action<bool>? MoveSize;
+
     public static readonly DependencyProperty NcHoverProperty =
         DependencyProperty.RegisterAttached("NcHover", typeof(bool), typeof(WindowFrame), new PropertyMetadata(false));
     public static bool GetNcHover(DependencyObject o) => (bool)o.GetValue(NcHoverProperty);
@@ -33,6 +36,9 @@ internal sealed class WindowFrame
     {
         switch (msg)
         {
+            case 0x231 or 0x232: // WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE
+                MoveSize?.Invoke(msg == 0x231);
+                break;
             case 0x24: // WM_GETMINMAXINFO
                 handled = FillMinMax(hwnd, l);
                 break;

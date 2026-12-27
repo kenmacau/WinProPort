@@ -64,24 +64,26 @@ public static class AddressText
         return BindScope.SpecificAddress;
     }
 
-    public static string ScopeLabel(BindScope s) => s switch
+    public static string ScopeLabel(BindScope s) => ScopeMsg(s).Text;
+    public static Msg ScopeMsg(BindScope s) => new(s switch
     {
-        BindScope.Loopback => "仅本机",
-        BindScope.AllInterfaces => "所有网卡",
-        _ => "指定网卡",
-    };
+        BindScope.Loopback => "ScopeLoopback",
+        BindScope.AllInterfaces => "ScopeAll",
+        _ => "ScopeSpecific",
+    });
 
-    public static string StateLabel(Proto p, TcpState s) => p == Proto.Udp ? "监听 (UDP)" : s switch
+    public static string StateLabel(Proto p, TcpState s) => StateMsg(p, s).Text;
+    public static Msg StateMsg(Proto p, TcpState s) => new(p == Proto.Udp ? "StateListenUdp" : s switch
     {
-        TcpState.Listen => "监听",
-        TcpState.Established => "已连接",
-        TcpState.SynSent => "正在连接",
-        TcpState.SynReceived => "正在握手",
-        TcpState.CloseWait => "等待关闭",
-        TcpState.TimeWait => "已断开(收尾)",
-        TcpState.FinWait1 or TcpState.FinWait2 or TcpState.Closing or TcpState.LastAck => "正在断开",
-        _ => "已关闭",
-    };
+        TcpState.Listen => "StateListen",
+        TcpState.Established => "StateEstablished",
+        TcpState.SynSent => "StateConnecting",
+        TcpState.SynReceived => "StateHandshake",
+        TcpState.CloseWait => "StateCloseWait",
+        TcpState.TimeWait => "StateTimeWait",
+        TcpState.FinWait1 or TcpState.FinWait2 or TcpState.Closing or TcpState.LastAck => "StateClosing",
+        _ => "StateClosed",
+    });
 }
 
 public enum SignatureState { Pending, Valid, Unsigned, Invalid, AccessDenied, FileMissing, NotApplicable }
@@ -91,15 +93,16 @@ public sealed record SignatureInfo(SignatureState State, string? Publisher = nul
 {
     public static readonly SignatureInfo Pending = new(SignatureState.Pending);
 
-    public string Label => State switch
+    public string Label => LabelMsg.Text;
+    public Msg LabelMsg => State switch
     {
-        SignatureState.Valid => Publisher ?? "已签名",
-        SignatureState.Pending => "签名检查中",
-        SignatureState.Unsigned => "未签名",
-        SignatureState.Invalid => "签名无效" + (Publisher is null ? "" : $"（自称 {Publisher}）"),
-        SignatureState.AccessDenied => "需要管理员权限",
-        SignatureState.FileMissing => "程序文件已不存在",
-        _ => "不适用",
+        SignatureState.Valid => Publisher is null ? new("SigValid") : Msg.Raw(Publisher),
+        SignatureState.Pending => new("SigPending"),
+        SignatureState.Unsigned => new("SigUnsigned"),
+        SignatureState.Invalid => Publisher is null ? new("SigInvalid") : new("SigInvalidClaims", Publisher),
+        SignatureState.AccessDenied => new("NeedAdmin"),
+        SignatureState.FileMissing => new("SigFileMissing"),
+        _ => new("NotApplicable"),
     };
 }
 
@@ -107,11 +110,16 @@ public sealed record SignatureInfo(SignatureState State, string? Publisher = nul
 public sealed class ProcInfo
 {
     public required ProcessIdentity Id { get; init; }
+    /// <summary>程序名；读不到时是固定的中文占位名，会写进 known.json，不能翻译。显示用 DisplayName。</summary>
     public required string Name { get; init; }
     public string? Path { get; init; }
-    /// <summary>Path 为空时说明原因，界面直接显示，不留空。</summary>
+    /// <summary>Path 为空时说明原因，不留空。和 Name 一样是固定的中文，显示用 DisplayPath。</summary>
     public string PathNote { get; init; } = "";
+    /// <summary>固定的中文，显示用 DisplayParent。</summary>
     public string ParentText { get; init; } = "";
+    public string DisplayName => Path is null ? Stored.Show(Name) : Name;
+    public string DisplayPath => Path ?? Stored.Show(PathNote);
+    public string DisplayParent => Stored.Show(ParentText);
     public bool Exited { get; init; }
     public bool IsKernel => Id.Pid is 4;
     public IReadOnlyList<ServiceRef> Services { get; set; } = [];
@@ -140,35 +148,46 @@ public sealed record ServiceRef(string Name, string DisplayName)
     public override string ToString() => DisplayName == Name ? Name : $"{DisplayName} ({Name})";
 }
 
-public sealed record RiskReason(string Text, int Weight);
+public sealed record RiskReason(Msg Message, int Weight)
+{
+    public string Text => Message.Text;
+}
 
 /// <param name="Provisional">签名还没查完，等级只是目前已知的下限，不能当作结论展示。</param>
 public sealed record RiskResult(RiskLevel Level, int Score, IReadOnlyList<RiskReason> Reasons, bool Provisional = false)
 {
     public static readonly RiskResult None = new(RiskLevel.Normal, 0, []);
-    public const string Checking = "签名检查中";
+    public static string Checking => L.T("RiskChecking");
     public string Label => LabelOf(Level, Provisional);
     /// <summary>签名未出结果时：已达“留意”以上照实说并注明还在检查，其余只说检查中，不说“正常”或“低”。</summary>
-    public static string LabelOf(RiskLevel l, bool provisional) =>
-        !provisional ? LabelOf(l) : l >= RiskLevel.Medium ? $"{LabelOf(l)}（{Checking}）" : Checking;
-    public static string LabelOf(RiskLevel l) => l switch
-    {
-        RiskLevel.High => "可疑",
-        RiskLevel.Medium => "留意",
-        RiskLevel.Low => "低",
-        _ => "正常",
-    };
+    public static string LabelOf(RiskLevel l, bool provisional) => LabelMsg(l, provisional).Text;
+    public static string LabelOf(RiskLevel l) => LabelMsg(l, false).Text;
+    public static Msg LabelMsg(RiskLevel l, bool provisional) =>
+        provisional ? l >= RiskLevel.Medium ? new("RiskProvisional", LabelMsg(l, false)) : new("RiskChecking")
+        : new(l switch { RiskLevel.High => "RiskHigh", RiskLevel.Medium => "RiskMedium", RiskLevel.Low => "RiskLow", _ => "RiskNormal" });
 }
 
 /// <summary>交给界面的一行，不可变；有变化时整行替换，界面按引用判断是否需要刷新。</summary>
+/// <param name="Dir">仅 TCP 连接有：第一次看到时判断的方向。</param>
+/// <param name="Via">连进来时对应的监听；它可能已经关闭。</param>
+/// <param name="SeenMs">第一次看到时的 Clock.Ms。</param>
 public sealed record PortRow(
     EndpointKey Key, TcpState State, string LocalAddress, string RemoteAddress, BindScope Scope,
     ProcInfo Process, SignatureInfo Signature, string ServicesText, DateTime FirstSeenUtc,
-    DateTime OpenedUtc, RiskResult Risk, bool IsNew, bool IsBaseline, bool Trusted)
+    DateTime OpenedUtc, RiskResult Risk, bool IsNew, bool IsBaseline, bool Trusted,
+    Direction? Dir = null, EndpointKey? Via = null, long SeenMs = 0)
 {
+    /// <summary>别的设备连进来、现在还连着；判断不了方向的也列出来，由界面注明。</summary>
+    public bool IsIncoming => Dir is Direction.Inbound or Direction.Uncertain && Incoming.IsLive(State);
     public bool IsListener => Key.Listener;
     public Proto Proto => Key.Raw.Proto;
     public ushort Port => Key.Raw.LocalPort;
 }
 
-public sealed record Snapshot(long Version, DateTime TimeUtc, IReadOnlyList<PortRow> Rows, TimeSpan ScanTime);
+public sealed record Snapshot(long Version, DateTime TimeUtc, IReadOnlyList<PortRow> Rows, TimeSpan ScanTime)
+{
+    /// <summary>开始读端口表的时刻（Clock.Ms），不受改系统时间影响。</summary>
+    public long AtMs { get; init; }
+    /// <summary>再往前一次成功扫描的时刻。那次也看不到的东西，才算真的不在了一段时间。</summary>
+    public long PrevMs { get; init; }
+}

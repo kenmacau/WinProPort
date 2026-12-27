@@ -182,12 +182,16 @@
         </Setter>
     </Style>
 
-    <!-- 滚动条 -->
+    <!-- 滚动条。整个 16 宽都能抓住滑块：外层透明的底负责接鼠标，看得见的部分平时 10 宽，移上去或拖动时 14 宽 -->
     <Style x:Key="ScrollThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Thumb"><Border x:Name="B" CornerRadius="3" Background="#3A4B68" Margin="3" />
-                    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#5A7096" /></Trigger></ControlTemplate.Triggers>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="Transparent"><Border x:Name="B" CornerRadius="5" Background="#5F779E" Margin="3" /></Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#8FA8CF" /><Setter TargetName="B" Property="Margin" Value="1" /></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource Accent}" /><Setter TargetName="B" Property="Margin" Value="1" /></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -197,32 +201,38 @@
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="ScrollBar">
-        <Setter Property="Width" Value="12" />
+        <Setter Property="Width" Value="16" />
         <Setter Property="MinWidth" Value="0" />
+        <!-- 靠近窗口边缘时，滚动条优先于“拖边缘改窗口大小” -->
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" IsDirectionReversed="True">
-                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageUpCommand" /></Track.DecreaseRepeatButton>
-                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageDownCommand" /></Track.IncreaseRepeatButton>
-                        <Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" MinHeight="28" /></Track.Thumb>
-                    </Track>
+                    <Border Background="#172131" CornerRadius="4">
+                        <l:LongTrack x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageUpCommand" /></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageDownCommand" /></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" /></Track.Thumb>
+                        </l:LongTrack>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
                 <Setter Property="Width" Value="Auto" />
-                <Setter Property="Height" Value="12" />
+                <Setter Property="Height" Value="16" />
                 <Setter Property="MinHeight" Value="0" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ScrollBar">
-                            <Track x:Name="PART_Track">
-                                <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageLeftCommand" /></Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageRightCommand" /></Track.IncreaseRepeatButton>
-                                <Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" MinWidth="28" /></Track.Thumb>
-                            </Track>
+                            <Border Background="#172131" CornerRadius="4">
+                                <l:LongTrack x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageLeftCommand" /></Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollGap}" Command="ScrollBar.PageRightCommand" /></Track.IncreaseRepeatButton>
+                                    <Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" /></Track.Thumb>
+                                </l:LongTrack>
+                            </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -235,7 +245,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
                     <Border Background="#1A2435" BorderBrush="#34466A" BorderThickness="1" CornerRadius="6" Padding="10,7">
-                        <ContentPresenter TextElement.Foreground="{StaticResource Text}" TextElement.FontSize="12" TextElement.FontFamily="{StaticResource Ui}">
+                        <ContentPresenter TextElement.Foreground="{StaticResource Text}" TextElement.FontSize="12" TextElement.FontFamily="{DynamicResource Ui}">
                             <ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="MaxWidth" Value="520" /></Style></ContentPresenter.Resources>
                         </ContentPresenter>
                     </Border>
@@ -245,7 +255,7 @@
     </Style>
 
     <Style TargetType="ContextMenu">
-        <Setter Property="FontFamily" Value="{StaticResource Ui}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Ui}" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="Template">
             <Setter.Value>

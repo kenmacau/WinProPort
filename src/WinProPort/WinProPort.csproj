@@ -11,14 +11,21 @@
     <StartupObject>WinProPort.Program</StartupObject>
     <AssemblyTitle>WinProPort 端口监控</AssemblyTitle>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- 不做运行时采样再编译：常驻小工具用不上，关掉后打开窗口时少占几 MB，处理器也更省 -->
+    <TieredPGO>false</TieredPGO>
     <!-- App 由 Program 手动创建（需要传参），App.xaml 按普通页面编译 -->
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
-    <DebugType>embedded</DebugType>
+    <!-- 发布版不带调试信息：成品里不留构建电脑的路径。代价是崩溃日志没有行号 -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\WinProPort.Core\WinProPort.Core.csproj" />
     <Resource Include="Assets\app.ico" />
     <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\notice.ico" LogicalName="notice.ico" />
     <EmbeddedResource Include="Assets\alert.ico" LogicalName="alert.ico" />
+    <!-- MIT 要求许可文字随程序一起分发 -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

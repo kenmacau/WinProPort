@@ -1,2 +1,4 @@
 * text=auto
 *.ico binary
+# 样本要逐字节比较，不做换行转换
+tests/WinProPort.Tests/Golden/** -text

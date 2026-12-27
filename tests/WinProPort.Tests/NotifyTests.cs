@@ -94,14 +94,14 @@ public static class BoardTests
         {
             _rows[port] = Row(port, r, pending);
             Board.Update(Snap with { Version = ++_version });
-            Board.Add(new([_rows[port]], default, d ?? (r >= RiskLevel.Medium ? AlertDecision.Popup : AlertDecision.SilentLow), null, Version: _version), Snap);
+            Board.Add(new([_rows[port]], default, d ?? (r >= RiskLevel.Medium ? AlertDecision.Popup : AlertDecision.SilentLow), [], Version: _version), Snap);
         }
 
         /// <summary>签名查完。快照要到下一次扫描才更新，所以这里先不更新快照。</summary>
         public void Settle(int port, RiskLevel r, AlertDecision d)
         {
             var row = Row(port, r, false);
-            Board.Add(new([row], default, d, null, Settled: true, Version: _version), Snap);
+            Board.Add(new([row], default, d, [], Settled: true, Version: _version), Snap);
             if (_rows.ContainsKey(port)) _rows[port] = row;
         }
 

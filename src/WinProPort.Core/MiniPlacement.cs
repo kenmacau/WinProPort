@@ -36,6 +36,14 @@ public static class MiniPlacement
         return (Axis(at.Left, Px(width, s.Scale), s.Work.Left, s.Work.Right, near), Axis(at.Top, Px(height, s.Scale), s.Work.Top, s.Work.Bottom, near));
     }
 
+    /// <summary>快捷键小窗口：放在这个点所在的显示器上，水平居中，离工作区顶部约四分之一。返回左上角。</summary>
+    public static (int X, int Y) Upper(int x, int y, double width, IReadOnlyList<ScreenArea> screens)
+    {
+        var s = Nearest(new(x, y, x + 1, y + 1), screens);
+        int w = Px(width, s.Scale);
+        return (Math.Max(s.Work.Left, s.Work.Left + (s.Work.Right - s.Work.Left - w) / 2), s.Work.Top + (s.Work.Bottom - s.Work.Top) / 4);
+    }
+
     /// <summary>重叠最多的显示器；完全在屏幕外时取最近的。</summary>
     private static ScreenArea Nearest(PxRect at, IReadOnlyList<ScreenArea> screens) =>
         screens.OrderByDescending(s => at.Overlap(s.Bounds)).ThenBy(s => at.Distance(s.Bounds)).First();

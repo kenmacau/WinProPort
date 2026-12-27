@@ -1,4 +1,5 @@
 using System.Reflection;
+using WinProPort.Core;
 
 namespace WinProPort.Tests;
 
@@ -28,15 +29,16 @@ public static class Program
     {
         // 测试需要一个“自己启动的、可以安全结束的进程”，用自身的睡眠模式充当
         if (args is ["--sleep", var s]) { Thread.Sleep(int.Parse(s) * 1000); return 0; }
-        // 充当“被监控的程序”：只监听 127.0.0.1，不会触发防火墙询问框
-        if (args is ["--listen", var port, var secs])
+        // 充当“占用了快捷键的其他程序”：只用很少有人用的组合
+        if (args is ["--hotkey", var secs2])
         {
-            using var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, int.Parse(port));
-            l.Start();
-            Thread.Sleep(int.Parse(secs) * 1000);
+            int error = HotkeyTests.RealApi.Instance.Register(1, HotkeyTests.Rare);
+            Console.WriteLine(error);
+            Thread.Sleep(int.Parse(secs2) * 1000);
             return 0;
         }
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        L.Use(true); // 测试里核对的文案都是中文，不能随系统语言变
         int pass = 0, fail = 0;
         foreach (var m in Assembly.GetExecutingAssembly().GetTypes().SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public)))
         {

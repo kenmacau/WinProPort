@@ -40,9 +40,14 @@ public sealed class KnownEntry
     /// <summary>用户认可且文件身份没有疑问，才算真正“已知”。</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool IsKnown => Acked && FileNote is null;
 
+    // 下面三句会写进 known.json，并用来比对，是固定的存储内容：不翻译、不改字。显示时用 NoteMsg
     public const string ChangedNote = "程序文件和上次不同";
     public const string UnreadableNote = "读不到程序文件，无法确认是否和上次相同";
     public const string LateNote = "上次没能读到程序文件，无法确认是否和这次相同";
+    public static Msg NoteMsg(string note) => note switch
+    {
+        ChangedNote => new("NoteFileChanged"), UnreadableNote => new("NoteFileUnreadable"), LateNote => new("NoteFileLate"), _ => Msg.Raw(note),
+    };
 
     private static bool Readable(SignatureInfo s) => s.State == SignatureState.Valid || (s.State is SignatureState.Unsigned or SignatureState.Invalid && s.Sha256 != null);
 

@@ -24,14 +24,34 @@ public sealed record HistoryEvent
     public bool Alerted { get; init; }
     /// <summary>记录时签名还没查完；最终结果见随后的“核实”记录。</summary>
     public bool? Checking { get; init; }
+    /// <summary>打开（或核实）时还没标为已知，也没有被信任。旧记录没有这个字段；v1.0.0 会忽略它。</summary>
+    public bool? New { get; init; }
+
+    /// <summary>Note 的可翻译写法，一句一项。Note 本身始终写中文：v1.0.0 只认它，多出来的这个字段会被忽略。</summary>
+    public IReadOnlyList<Msg>? Codes { get; init; }
+
+    /// <summary>生成中文 Note 和对应的 Codes。</summary>
+    public HistoryEvent With(IReadOnlyList<Msg> notes) => notes.Count == 0 ? this : this with { Note = string.Join("；", notes.Select(n => n.Zh)), Codes = notes };
+
+    // 下面几个按当前语言显示。中文界面原样用文件里的文字；英文界面优先用 Codes，旧记录没有就按固定句式对照翻译，认不出的原样显示
+    [JsonIgnore] public string? NoteText => NoteIn(L.Chinese);
+    [JsonIgnore] public string? NameText => Name is null ? null : Stored.Show(Name);
+    [JsonIgnore] public string? PathText => Path is null ? null : Stored.Show(Path);
+    [JsonIgnore] public string? PublisherText => Publisher is null ? null : Stored.Show(Publisher);
+    [JsonIgnore] public string? ServicesText => Services is null ? null : L.List(Services);
+    private string? NoteIn(bool chinese) =>
+        Note is null || chinese ? Note : Codes is { Count: > 0 } c && c.All(m => m.Known) ? string.Join(L.Get("NoteJoin", false), c.Select(m => m.In(false))) : Stored.NoteIn(Note, false);
+
+    /// <summary>中英文写法都放进去，用哪种语言搜都能找到。</summary>
+    [JsonIgnore] public string SearchText => $"{Name}\n{Stored.In(Name, false)}\n{Path}\n{Stored.In(Path, false)}\n{Address}\n{Pid}\n{Publisher}\n{Stored.In(Publisher, false)}\n{Services}\n{Note}\n{NoteIn(false)}";
 
     [JsonIgnore] public string? RiskLabel => Checking == true ? RiskResult.LabelOf(Risk ?? RiskLevel.Normal, true) : Risk is { } r ? RiskResult.LabelOf(r) : null;
 
-    [JsonIgnore] public string KindLabel => Kind switch
+    [JsonIgnore] public string KindLabel => L.T(Kind switch
     {
-        EventKind.Opened => "打开", EventKind.Closed => "关闭", EventKind.MonitorStarted => "监控开始",
-        EventKind.MonitorStopped => "监控停止", EventKind.Action => "操作", EventKind.Verified => "核实", _ => "提示",
-    };
+        EventKind.Opened => "KindOpened", EventKind.Closed => "KindClosed", EventKind.MonitorStarted => "KindStarted",
+        EventKind.MonitorStopped => "KindStopped", EventKind.Action => "KindAction", EventKind.Verified => "KindVerified", _ => "KindNotice",
+    });
 }
 
 /// <summary>事件历史，每行一个 JSON。超过条数或大小上限时丢弃最旧的四分之一。坏行跳过，不影响其他记录。</summary>
@@ -141,12 +161,12 @@ public static class CsvExport
 {
     public static void Write(TextWriter w, IEnumerable<HistoryEvent> events)
     {
-        w.WriteLine("时间,事件,协议,本地地址,端口,程序,PID,路径,发布者,服务,风险,说明");
+        w.WriteLine(L.T("CsvHeader"));
         foreach (var e in events)
             w.WriteLine(string.Join(',', new[]
             {
                 e.TimeUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"), e.KindLabel, e.Proto?.ToString().ToUpperInvariant(), e.Address,
-                e.Port?.ToString(), e.Name, e.Pid?.ToString(), e.Path, e.Publisher, e.Services, e.RiskLabel, e.Note,
+                e.Port?.ToString(), e.NameText, e.Pid?.ToString(), e.PathText, e.PublisherText, e.ServicesText, e.RiskLabel, e.NoteText,
             }.Select(Field)));
     }
 

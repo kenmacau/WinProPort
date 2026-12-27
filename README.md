@@ -1,118 +1,174 @@
-# WinProPort 端口监控
+# WinProPort
 
-Windows 11 桌面程序：实时显示本机每个端口是哪个程序打开的，新端口一出现就提醒，并能直接处理。
-完全本地运行：不联网、不上传数据，自己也不监听任何端口。
+[中文说明](README.zh-CN.md)
 
-## 运行
+See which program is using each port on your Windows PC, and spot new ones as they open.
 
-双击 `dist\WinProPort.exe`。需要 .NET Desktop Runtime 10.0（x64）。
+![Dashboard: port list, port radar and recent events](docs/images/dashboard.en.png)
 
-- 第一次运行会把现有端口记为“基线”。基线里的高风险项照样会标出来。
-- 点关闭会缩到托盘继续监控。真正退出：右键托盘图标 → 退出。
-- 首次点关闭会先问：缩到托盘、直接退出，还是取消。按 Esc 或 Alt+F4 等于取消：窗口留着，监控继续，下次关闭还会再问。
-- 启动参数：`--tray` 直接在托盘启动；`--data-dir <目录>` 使用另外的数据目录。
+*All screenshots use made-up data.*
 
-## 功能
+## Features
 
-| 功能 | 说明 |
+- **Live port list.** Program, path, parent process, signature publisher and Windows service name. Search, filter and sort.
+- **Risk hints with reasons.** Four levels, from Normal to Flagged. Flagged means "worth checking", not "malware".
+- **Notifications** when a new port is worth reviewing, or when the program file behind a known port has been replaced. You can choose to be notified about every new port.
+- **Incoming.** Which devices are connected to your listening TCP ports, and for how long.
+- **Watch list.** Get notified when a chosen port or program opens, closes or changes hands.
+- **Port lookup.** Type a port number to see who is using it. An optional global shortcut (off by default) opens it from any program.
+- **Away summary.** What opened while the PC was locked or the window was not shown, for 10 minutes or more.
+- **Timeline.** Look back by day or hour, and export to CSV.
+- **Actions.** End a process, block or unblock a port in Windows Firewall, trust a program, mark a port as known.
+- **Smooth drawing.** Uses the graphics card while the main window is open. See [below](#smooth-drawing).
+- **Tray icon.** Red: a flagged port that you have not trusted is open. Yellow: a new port marked Review is open; mark it as known or trust it to clear this. Blue: neither.
+- Optional mini monitor, English and Chinese interface.
+
+| Port lookup | Away summary |
 | --- | --- |
-| 仪表盘 | 监听、连接、新增、可疑数量；端口表支持搜索、筛选、点表头排序 |
-| 程序归属 | 图标、完整路径、父进程、签名发布者；`svchost.exe` 会列出具体服务名 |
-| 告警 | 每秒扫描，新监听端口都会高亮并写入历史；默认“留意”以上才弹 Windows 通知，可在设置里改成全部 |
-| 端口雷达 | 内圈只在本机，外圈对局域网开放；新端口有波纹，点一下定位到表格 |
-| 端口占用速查 | 输入端口号，立即显示谁在用，可直接处理 |
-| 时间线 | 按天或“昨晚”回看，点某个小时只看该时段，可导出 CSV |
-| 迷你悬浮窗 | 在设置或托盘菜单里打开，可置顶、可拖动，点击回到主窗口。松手时靠近工作区边缘会贴边，拖出屏幕会自动回来；显示器、分辨率或缩放变化后看不见了也会拉回来。还有“留意”以上的告警没处理时，一直显示其中等级最高、最新的一条，低一级的事件不会盖住它；端口关闭、标为已知或被信任后算已处理 |
-| 全部标为已知 | 先确认，写明影响几个端口、几个是“留意”以上；确认期间新出现或有变化的端口不会被一起标记。执行后可在窗口底部撤销最近一次，只还原那次改动的记录，不影响之后的其他操作；退出程序后不能再撤销 |
-| 管理 | 信任、标为已知、结束进程、打开位置、复制详情、防火墙封锁/解封 |
-| 已封锁的端口 | 在设置页列出本程序封锁过的端口，程序关掉后也能在这里解封 |
+| ![Port lookup window](docs/images/lookup.en.png) | ![Away summary banner above the dashboard](docs/images/away.en.png) |
 
-窗口最小 760×460，可贴半屏或四分之一屏。窄屏时收起雷达和最近事件，矮屏时压缩指标卡。
+## Requirements
 
-## 风险等级
+- Windows 11, 64-bit (x64)
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0), x64
 
-每个等级都会写出原因。规则是打分制，**“可疑”只表示值得检查，不代表是病毒**。
+Windows 10 and Arm PCs have not been tested.
 
-| 等级 | 分数 | 常见原因 |
-| --- | --- | --- |
-| 可疑 | ≥ 50 | 系统进程名但路径不对；未签名且从 Temp 或下载文件夹运行；常见后门端口且对外开放 |
-| 留意 | ≥ 25 | 未签名；远程桌面、文件共享等敏感端口对局域网开放；脚本工具在监听 |
-| 低 | ≥ 10 | 有签名，但监听所有网卡 |
-| 正常 | < 10 | 有签名，只监听本机 |
+## Download and run
 
-规则在 `src\WinProPort.Core\RiskEngine.cs`。
+1. Install the .NET 10 Desktop Runtime (x64) if you do not have it.
+2. Download the zip file from [Releases](../../releases) and unzip it to a folder of your choice.
+3. Run `WinProPort.exe`. There is no installer.
 
-程序文件很大时，签名可能来不及在首次通知前查完。这时历史（以及已弹出的通知）写“签名检查中”，不写“正常”。
-结果出来后历史会补一条“核实”记录。如果升到“留意”以上：之前没弹过通知的，这时弹首次通知；已经弹过的，补发一次更正通知。
+Keep the whole folder together. Without the `zh-Hans` folder the program still runs, but only in English.
 
-## 什么时候弹通知
+The [changelog](CHANGELOG.md) lists what is new in each version.
 
-“设置 → 哪些新端口弹通知”有两档：
+On the first run, all ports that are already open are saved as the baseline. Closing the window keeps WinProPort running in the tray; you are asked the first time. To quit, right-click the tray icon and choose **Quit**.
 
-- **“留意”以上**（默认）：低风险和正常的新端口不弹。
-- **全部新端口**：不论等级都弹。
+Options: `--tray` starts in the tray; `--data-dir <folder>` uses another data folder.
 
-有三种情况不受这个门槛限制，低风险也会弹：程序文件和上次不同（或无法确认），信任失效，同一程序同一端口的监听范围比以前更大。
+### Why SmartScreen may show a warning
 
-除系统服务的临时 UDP 端口外，事件始终会写入历史。下列情况不弹窗：
-
-- 低于上面选的门槛。这类事件不占用下面的冷却时间和次数。
-- 端口在基线里、已标为已知，或程序已信任，而且程序文件和上次相同。
-- 同一程序的同一端口 10 分钟内已提醒过。
-- 同一程序不断更换 UDP 动态端口（49152 以上，浏览器很常见）：10 分钟内最多弹 3 次，低风险和“留意”以上分开计数。可疑的不受此限制。
-- 系统服务的动态端口变化：程序在系统目录、签名有效，且基线里本来就用动态端口。
-- 5 秒内新端口太多时，超出的部分合并成一条通知。低风险和“留意”以上分开计数。
-
-## 安全设计
-
-- **结束进程**：在同一个进程句柄上核对启动时间后再结束，PID 被复用时会拒绝执行。系统关键进程禁止结束。
-- **信任**：绑定程序路径加发布者；未签名的程序绑定文件哈希。文件被替换后信任自动失效。读不到路径的程序不能信任。
-  信任单个端口还会记住监听范围，从“仅本机”变成对局域网开放后失效；“信任所有端口”不限范围。
-- **已知端口**：同样记录发布者或文件哈希。文件变了会重新告警，写明“程序文件和上次不同”；读不到文件时写明“无法确认”。同一发布者的升级不告警。
-- **防火墙**：规则名统一为 `WinProPort_Block_协议_端口`，只允许删除符合这个格式的规则。
-- **权限**：平时用普通权限。结束高权限进程和改防火墙时才弹 UAC。
-
-## 数据
-
-位于 `%LOCALAPPDATA%\WinProPort`：
-
-- `settings.json`：设置和信任列表；`known.json`：基线和见过的端口。损坏时自动从 `.bak` 恢复，都坏了就用默认值。
-- `history.jsonl`：历史，最多约 10 万条或 40 MB，超出后丢弃最旧的。
-- `logs\app.log`：诊断日志，约 1 MB 封顶。
-
-保存失败（文件被占用、只读、磁盘满等）时，窗口底部会一直显示说明，窗口没打开时弹一次通知，连续失败不重复弹。
-这时界面上显示的就是现在生效的值，磁盘上仍是上次成功保存的值；程序每 10 秒左右自动重试，成功后说明消失。如果到退出时还没存上，下次启动会变回磁盘上的旧值。
-
-“开机自启”默认关闭，打开后只写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`。
-
-## 已知限制
-
-- 每秒扫描一次，存活不足 1 秒的端口可能漏掉。
-- UDP 没有“监听”状态，程序临时用 UDP 发数据也会显示为 UDP 端口。
-- 一个进程承载多个服务时，会列出全部服务，无法细分是哪一个打开的端口。
-- 已知端口的程序文件很大时，要等签名查完才能判断文件有没有变，这种告警可能晚于 2 秒。
-- 签名还没查完就退出 WinProPort，那一条历史不会再补记最终结果。
-- 同一发布者的另一个有签名的程序放到原路径，会被当成正常升级。
-- 签名校验不联网，因此不检查证书是否刚被吊销。
-- 历史只记录监听端口，不记录每条连接。已核实身份的系统服务（如 DNS 客户端）频繁更换的临时 UDP 端口也不进历史，仪表盘里仍能看到。
-- 程序没运行期间的变化没有记录；启动时会提醒这段时间新出现的端口。
-- 通知是否弹出还受 Windows“勿扰模式”和通知设置影响。
-- 防火墙封锁只管入站，不影响本机自己访问，也不会断开程序主动发起的连接。
-
-## 构建
+The program is not code-signed, so Windows may say "Windows protected your PC" when you run a downloaded copy. To check your download, compare its SHA256 with the one on the release page:
 
 ```powershell
+Get-FileHash .\WinProPort-<version>-win-x64.zip
+```
+
+If they match and you trust this project, choose **More info**, then **Run anyway**. Or build it yourself from source.
+
+### Smooth drawing
+
+The main window is drawn by the graphics card by default. You can turn this off in Settings under **Smooth drawing (uses the graphics card)**; the change takes effect right away.
+
+Measured with the final 1.1.0 program code (only one sentence on the Settings page and documentation changed afterwards) and 1.0.0 in the same test run, on one PC with Intel graphics and a 60 Hz screen, with 500 rows. A late frame took more than 1.5 screen refreshes.
+
+| Late frames | 1.0.0 | 1.1.0, software | 1.1.0, graphics card |
+| --- | --- | --- | --- |
+| Resizing the window | 85.0% | 81.2% | 2.5% |
+| Scrolling the table | 95.2% | 89.7% | 0.1% |
+| Moving the window | 0.4% | 0.6% | 0.4% (no clear difference) |
+
+- It uses more memory. In the same test, private memory with the main window open averaged 215 to 417 MB, depending on the action, instead of 113 to 154 MB with software drawing. It was read once after each action. The highest reading was 495 MB instead of 167 MB; short peaks may be higher.
+- When you minimize the window or close it to the tray, drawing goes back to software and graphics memory is released, but some private memory stays in use. In an earlier test of a 1.1.0 development build, it was 113 to 135 MB 12 seconds after closing the window (after opening it or switching languages 20 times), and 45 to 47 MB when the window had never been opened.
+- In the tray, CPU use was within 5% of 1.0.0 (+0.5%, 95% confidence interval -0.7% to +1.6%), measured without ever opening the main window.
+- The mini monitor and the lookup window always use software drawing.
+- Without a usable graphics card, in Remote Desktop sessions, or after a graphics error, WinProPort uses software drawing. After an error it restarts itself once to do this. We tested these cases only by simulating them.
+
+## Privacy
+
+- WinProPort makes no network requests: no telemetry, no update check, no upload. It does not open any ports itself.
+- Signature checks use only what is already on your PC. Certificate revocation is therefore not checked.
+- If a program runs from a network share, reading its file uses that share.
+
+Everything is stored in `%LOCALAPPDATA%\WinProPort`:
+
+| File | Content |
+| --- | --- |
+| `settings.json` | Settings and trusted programs |
+| `known.json` | Baseline and known ports, with program paths |
+| `watch.json` | Watch list |
+| `away.json` | State for the away summary |
+| `history.jsonl` | Port events, up to about 100,000 events or 40 MB |
+| `logs\app.log` | Diagnostic log, up to about 1 MB, plus one older copy (`app.log.old`) |
+
+Some files also have a `.bak` copy. A damaged file is kept with `.corrupt` at the end of its name. These files contain program paths and port numbers, so check them before you share them.
+
+## Permissions
+
+WinProPort runs with normal user rights. Windows asks for administrator approval (UAC) only when you:
+
+- end a process that runs with higher rights
+- block or unblock a port. This adds or deletes a Windows Firewall rule named `WinProPort_Block_<protocol>_<port>`
+
+Without administrator rights, details of some protected processes cannot be read. They are still listed.
+
+**Start with Windows** is off by default. When on, it writes one value named `WinProPort` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, for your account only.
+
+### Remove it completely
+
+1. In Settings, turn off **Start with Windows** and unblock everything under **Blocked ports**.
+2. Right-click the tray icon and choose **Quit**.
+3. Delete the program folder.
+4. Delete `%LOCALAPPDATA%\WinProPort`, and your `--data-dir` folder if you used one.
+
+## Build and test from source
+
+You need 64-bit Windows and Git. The build uses .NET SDK **10.0.405**, and `build.ps1` gets it for you.
+
+```powershell
+git clone https://github.com/kenmacau/WinProPort.git
+cd WinProPort
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-脚本依次编译、跑单元测试、发布到 `dist\`。首次运行时，如果项目内没有 SDK，会从微软官方地址下载到 `.tools\` 并核对 SHA512。
-不做系统级安装，不改系统 PATH，不使用任何 NuGet 包。
+The script:
 
-```
-src\WinProPort.Core    端口/进程读取、签名、风险规则、差异比对、历史、管理动作（无界面）
-src\WinProPort         WPF 界面、托盘、通知
-tests\WinProPort.Tests 单元测试（自带小型运行器，零依赖）
-tools\                 自测脚本、测试探针、图标生成
+1. downloads the SDK from Microsoft (about 290 MB, first run only), checks its SHA512 and unpacks it to `.tools\` in the project. Nothing is installed system-wide.
+2. builds and runs the tests, which takes a few minutes. They listen only on `127.0.0.1` and `::1`.
+3. publishes the program to `dist\`.
+
+Its messages are in Chinese. Add `-SkipTests` to skip the tests, or `-Output <folder>` to publish elsewhere.
+
+If you already have a [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), you can use it directly:
+
+```powershell
+dotnet build tests\WinProPort.Tests -c Release
+dotnet exec tests\WinProPort.Tests\bin\Release\net10.0-windows\WinProPort.Tests.dll
+dotnet publish src\WinProPort -c Release -o dist
 ```
 
-`tools\Probe` 只监听 127.0.0.1 和 ::1。不要改成监听所有网卡，否则会触发 Windows 防火墙询问框，系统会自动新增规则。
+No NuGet packages are used.
+
+| Folder | Content |
+| --- | --- |
+| `src\WinProPort.Core` | Ports, processes, signatures, risk rules, history, actions |
+| `src\WinProPort` | WPF interface, tray, notifications |
+| `tests\WinProPort.Tests` | Tests with a small built-in runner |
+| `tools` | Development scripts |
+
+## Known limitations
+
+- Ports are scanned once per second by default. Ports open for a shorter time can be missed.
+- Whether a connection is incoming is inferred, because Windows does not record it. A few can be missed.
+- UDP has no connections, so WinProPort cannot show who is on the other side.
+- Connection times count from when WinProPort first saw the connection, not from when it really started.
+- If you watch only the new program, a port passing to it from another program is shown as "opened", not as "changed programs".
+- The lookup window does not open while a program runs in exclusive full screen.
+- If you go back to version 1.0.0, the lookup shortcut is reset to off.
+- Nothing is recorded while WinProPort is not running or the PC is asleep.
+- A process that hosts several services lists all of them; it cannot tell which one opened the port.
+- Firewall blocking covers incoming traffic only.
+- Windows "Do not disturb" and notification settings can hide notifications.
+- Not tested: several monitors, Remote Desktop, and real sleep and wake-up.
+
+Risk rules and notification rules are described in detail in [docs/details.zh-CN.md](docs/details.zh-CN.md) (Chinese only).
+
+## Security
+
+Please report security problems privately. See [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). See also [third-party notices](THIRD-PARTY-NOTICES.md).

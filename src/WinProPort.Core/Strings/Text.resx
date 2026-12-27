@@ -1,0 +1,611 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 英文，也是缺少其他语言时的默认值。{0|port|ports} 表示按第 0 个参数的单复数二选一。键和 Text.zh-Hans.resx 必须一一对应，测试会检查 -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- 标签 -->
+  <data name="ScopeLoopback" xml:space="preserve"><value>Local only</value></data>
+  <data name="ScopeAll" xml:space="preserve"><value>All interfaces</value></data>
+  <data name="ScopeSpecific" xml:space="preserve"><value>Specific IP</value></data>
+  <data name="StateListenUdp" xml:space="preserve"><value>Listening (UDP)</value></data>
+  <data name="StateListen" xml:space="preserve"><value>Listening</value></data>
+  <data name="StateEstablished" xml:space="preserve"><value>Connected</value></data>
+  <data name="StateConnecting" xml:space="preserve"><value>Connecting</value></data>
+  <data name="StateHandshake" xml:space="preserve"><value>Handshaking</value></data>
+  <data name="StateCloseWait" xml:space="preserve"><value>Waiting to close</value></data>
+  <data name="StateTimeWait" xml:space="preserve"><value>Closed (cleanup)</value></data>
+  <data name="StateClosing" xml:space="preserve"><value>Closing</value></data>
+  <data name="StateClosed" xml:space="preserve"><value>Closed</value></data>
+  <data name="SigValid" xml:space="preserve"><value>Signed</value></data>
+  <data name="SigPending" xml:space="preserve"><value>Checking signature</value></data>
+  <data name="SigUnsigned" xml:space="preserve"><value>Unsigned</value></data>
+  <data name="SigInvalid" xml:space="preserve"><value>Invalid signature</value></data>
+  <data name="SigInvalidClaims" xml:space="preserve"><value>Invalid signature (claims {0})</value></data>
+  <data name="NeedAdmin" xml:space="preserve"><value>Admin rights needed</value></data>
+  <data name="SigFileMissing" xml:space="preserve"><value>Program file is missing</value></data>
+  <data name="NotApplicable" xml:space="preserve"><value>Not applicable</value></data>
+  <data name="RiskHigh" xml:space="preserve"><value>Flagged</value></data>
+  <data name="RiskMedium" xml:space="preserve"><value>Review</value></data>
+  <data name="RiskLow" xml:space="preserve"><value>Low</value></data>
+  <data name="RiskNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="RiskChecking" xml:space="preserve"><value>Checking</value></data>
+  <data name="RiskProvisional" xml:space="preserve"><value>{0} (checking)</value></data>
+  <data name="RiskCheckingShort" xml:space="preserve"><value>Checking</value></data>
+  <data name="RiskTrusted" xml:space="preserve"><value>Trusted</value></data>
+  <data name="KindOpened" xml:space="preserve"><value>Opened</value></data>
+  <data name="KindClosed" xml:space="preserve"><value>Closed</value></data>
+  <data name="KindStarted" xml:space="preserve"><value>Started</value></data>
+  <data name="KindStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="KindAction" xml:space="preserve"><value>Action</value></data>
+  <data name="KindVerified" xml:space="preserve"><value>Verified</value></data>
+  <data name="KindNotice" xml:space="preserve"><value>Notice</value></data>
+  <data name="PathPid0" xml:space="preserve"><value>Connection is closed and being cleaned up by Windows; it belongs to no program</value></data>
+  <data name="PathKernel" xml:space="preserve"><value>Windows kernel; there is no program file</value></data>
+  <data name="PathExited" xml:space="preserve"><value>The process exited before its details could be read</value></data>
+  <data name="NamePid0" xml:space="preserve"><value>No owning process</value></data>
+  <data name="NameExited" xml:space="preserve"><value>Process exited</value></data>
+  <data name="NameIdle" xml:space="preserve"><value>System Idle Process</value></data>
+  <data name="ParentNone" xml:space="preserve"><value>None</value></data>
+  <data name="ParentUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ParentUnknownExited" xml:space="preserve"><value>Unknown (process exited)</value></data>
+  <data name="ParentSystem" xml:space="preserve"><value>None (started by Windows)</value></data>
+  <data name="ParentExited" xml:space="preserve"><value>Exited (was PID {0})</value></data>
+  <data name="ParentRunning" xml:space="preserve"><value>{0} (PID {1})</value></data>
+  <data name="KernelPublisher" xml:space="preserve"><value>Windows kernel</value></data>
+  <data name="SigBadDigest" xml:space="preserve"><value>the file does not match its signature and may have been modified</value></data>
+  <data name="SigExpired" xml:space="preserve"><value>the signing certificate has expired and there is no timestamp</value></data>
+  <data name="SigUntrusted" xml:space="preserve"><value>the issuer is not trusted on this PC (possibly self-signed)</value></data>
+  <data name="SigRevoked" xml:space="preserve"><value>the signing certificate has been revoked</value></data>
+  <data name="SigDistrust" xml:space="preserve"><value>the signing certificate is explicitly distrusted</value></data>
+  <data name="SigError" xml:space="preserve"><value>verification failed (0x{0})</value></data>
+
+  <!-- 风险原因 -->
+  <data name="Port1337" xml:space="preserve"><value>common default port of backdoors</value></data>
+  <data name="Port4444" xml:space="preserve"><value>default port of Metasploit and similar penetration-testing tools</value></data>
+  <data name="Port4445" xml:space="preserve"><value>often used by Metasploit and similar penetration-testing tools</value></data>
+  <data name="Port5554" xml:space="preserve"><value>once used by the Sasser worm</value></data>
+  <data name="PortBackdoor" xml:space="preserve"><value>port often used by backdoors</value></data>
+  <data name="Port6667" xml:space="preserve"><value>IRC port, often used by botnets</value></data>
+  <data name="PortNetBus" xml:space="preserve"><value>default port of the NetBus trojan</value></data>
+  <data name="Port20034" xml:space="preserve"><value>default port of the NetBus 2 trojan</value></data>
+  <data name="Port27374" xml:space="preserve"><value>default port of the SubSeven trojan</value></data>
+  <data name="Port31337" xml:space="preserve"><value>default port of the Back Orifice trojan</value></data>
+  <data name="Port50050" xml:space="preserve"><value>default port of the Cobalt Strike team server</value></data>
+  <data name="Port21" xml:space="preserve"><value>FTP file transfer</value></data>
+  <data name="Port22" xml:space="preserve"><value>SSH remote login</value></data>
+  <data name="Port23" xml:space="preserve"><value>Telnet unencrypted remote login</value></data>
+  <data name="Port135" xml:space="preserve"><value>Windows RPC</value></data>
+  <data name="Port139" xml:space="preserve"><value>NetBIOS file sharing</value></data>
+  <data name="Port445" xml:space="preserve"><value>Windows file sharing</value></data>
+  <data name="Port1433" xml:space="preserve"><value>SQL Server database</value></data>
+  <data name="Port2375" xml:space="preserve"><value>Docker API without authentication</value></data>
+  <data name="Port3306" xml:space="preserve"><value>MySQL database</value></data>
+  <data name="Port3389" xml:space="preserve"><value>Remote Desktop</value></data>
+  <data name="Port5432" xml:space="preserve"><value>PostgreSQL database</value></data>
+  <data name="Port5555" xml:space="preserve"><value>Android debugging (ADB)</value></data>
+  <data name="Port5900" xml:space="preserve"><value>VNC remote control</value></data>
+  <data name="Port5985" xml:space="preserve"><value>WinRM remote management</value></data>
+  <data name="Port6379" xml:space="preserve"><value>Redis database</value></data>
+  <data name="Port9200" xml:space="preserve"><value>Elasticsearch</value></data>
+  <data name="Port11211" xml:space="preserve"><value>Memcached</value></data>
+  <data name="Port27017" xml:space="preserve"><value>MongoDB database</value></data>
+  <data name="WhyExitedListener" xml:space="preserve"><value>The owning process has exited, so the program that opened this port cannot be verified</value></data>
+  <data name="WhyExitedConnection" xml:space="preserve"><value>The owning process has exited; Windows is cleaning up the connection</value></data>
+  <data name="WhyKernel" xml:space="preserve"><value>Held by the Windows kernel (System), which may be listening for file sharing, or through HTTP.sys on behalf of another service</value></data>
+  <data name="WhyScriptHost" xml:space="preserve"><value>{0} is a script or command-line tool that rarely needs to listen on a port</value></data>
+  <data name="WhyBackdoorPort" xml:space="preserve"><value>Port {0}: {1} (a port number alone proves nothing)</value></data>
+  <data name="WhySensitivePort" xml:space="preserve"><value>{0} (port {1}) is open to the LAN; consider turning it off if you do not need it</value></data>
+  <data name="WhyAllInterfaces" xml:space="preserve"><value>Listens on all interfaces; devices on the same LAN may be able to reach it (depending on the firewall)</value></data>
+  <data name="WhySpecific" xml:space="preserve"><value>Listens on a network interface address; devices on the same LAN may be able to reach it</value></data>
+  <data name="WhyLoopback" xml:space="preserve"><value>Listens on this PC only; other devices cannot reach it</value></data>
+  <data name="WhyFakeName" xml:space="preserve"><value>The name {0} matches a Windows system process, but the file is not in the system folder; it may be an impostor</value></data>
+  <data name="WhyLookalike" xml:space="preserve"><value>The name {0} looks very similar to the system process {1}; it may be an impostor</value></data>
+  <data name="WhyRecycleBin" xml:space="preserve"><value>The program runs from the Recycle Bin, which is very unusual</value></data>
+  <data name="WhyTemp" xml:space="preserve"><value>The program runs from the Temp folder, which regular software rarely does for long</value></data>
+  <data name="WhyDownloads" xml:space="preserve"><value>The program runs directly from the Downloads folder</value></data>
+  <data name="WhyPublic" xml:space="preserve"><value>The program runs from the public folder (Users\Public)</value></data>
+  <data name="WhyNetworkShare" xml:space="preserve"><value>The program runs from a network share</value></data>
+  <data name="WhySigValid" xml:space="preserve"><value>Valid signature: {0}</value></data>
+  <data name="UnknownPublisher" xml:space="preserve"><value>unknown publisher</value></data>
+  <data name="WhySigUnsigned" xml:space="preserve"><value>The program is not signed, so its publisher cannot be confirmed</value></data>
+  <data name="WhySigInvalid" xml:space="preserve"><value>Invalid signature: {0}</value></data>
+  <data name="WhySigDenied" xml:space="preserve"><value>The program file cannot be read, so its signature is unverified (admin rights needed)</value></data>
+  <data name="WhySigMissing" xml:space="preserve"><value>The program file is no longer there, so its signature cannot be verified</value></data>
+  <data name="WhySigPending" xml:space="preserve"><value>The signature is still being checked</value></data>
+  <data name="WhyNoPath" xml:space="preserve"><value>The program path cannot be read, so its origin is unverified (admin rights needed)</value></data>
+  <data name="WhySigUnknown" xml:space="preserve"><value>Signature status unknown</value></data>
+
+  <!-- 写进历史的说明。这些键名会存进 history.jsonl，发布后不能改名 -->
+  <data name="NoteFileChanged" xml:space="preserve"><value>The program file is different from last time</value></data>
+  <data name="NoteFileUnreadable" xml:space="preserve"><value>The program file cannot be read, so it is unclear whether it is the same as last time</value></data>
+  <data name="NoteFileLate" xml:space="preserve"><value>The program file could not be read last time, so it is unclear whether it is the same</value></data>
+  <data name="NoteWiderThanTrust" xml:space="preserve"><value>Open more widely than when you trusted it (now: {0}); that trust no longer applies</value></data>
+  <data name="NoteTrustUnreadable" xml:space="preserve"><value>The program file cannot be read, so it is unclear whether it is the one you trusted; that trust no longer applies</value></data>
+  <data name="NoteTrustChanged" xml:space="preserve"><value>The program file is not the one you trusted; that trust no longer applies</value></data>
+  <data name="NoteWider" xml:space="preserve"><value>Open more widely than before (was: {0}, now: {1})</value></data>
+  <data name="NoteFoundAtStart" xml:space="preserve"><value>Found when WinProPort started; it may have been opened while monitoring was off</value></data>
+  <data name="NoteServicePort" xml:space="preserve"><value>Dynamic port change of a system service; automatically treated as known</value></data>
+  <data name="NoteSigPending" xml:space="preserve"><value>Signature is being checked; the result will be added</value></data>
+  <data name="NoteSigDone" xml:space="preserve"><value>Signature check finished: {0}, risk {1}</value></data>
+  <data name="NoteCorrected" xml:space="preserve"><value>A correction notification was sent</value></data>
+  <data name="NoteAlreadyClosed" xml:space="preserve"><value>The port was already closed by then</value></data>
+  <data name="NoteSeconds" xml:space="preserve"><value>Open for {0} s</value></data>
+  <data name="NoteMinutes" xml:space="preserve"><value>Open for {0} min</value></data>
+  <data name="NoteHours" xml:space="preserve"><value>Open for {0} h</value></data>
+  <data name="NoteBaseline" xml:space="preserve"><value>Recorded the current {0} listening {0|port|ports} as the baseline; high-risk ones are still flagged</value></data>
+  <data name="NoteRebaseline" xml:space="preserve"><value>Baseline reset</value></data>
+  <data name="NoteBaselineLost" xml:space="preserve"><value>The baseline file was damaged and had no backup. A new baseline was made from the current ports; please review them</value></data>
+  <data name="NoteBaselineRestored" xml:space="preserve"><value>The baseline file was damaged and has been restored from the backup</value></data>
+  <data name="NoteStarted" xml:space="preserve"><value>WinProPort started monitoring</value></data>
+  <data name="NoteGap" xml:space="preserve"><value>Nothing was recorded for the previous {0} min (the PC slept, or the program was suspended)</value></data>
+  <data name="NoteStopped" xml:space="preserve"><value>WinProPort quit; port changes until the next start are not recorded</value></data>
+  <data name="NoteUntrust" xml:space="preserve"><value>Removed trust</value></data>
+  <data name="NoteTrust" xml:space="preserve"><value>Trusted this port</value></data>
+  <data name="NoteTrustAll" xml:space="preserve"><value>Trusted all ports for this app</value></data>
+  <data name="NoteKilled" xml:space="preserve"><value>Ended the process</value></data>
+  <data name="NoteKillFailed" xml:space="preserve"><value>Process was not ended: {0}</value></data>
+  <data name="NoteBlocked" xml:space="preserve"><value>Blocked the port in the firewall</value></data>
+  <data name="NoteUnblocked" xml:space="preserve"><value>Unblocked the port in the firewall</value></data>
+  <data name="NoteBlockFailed" xml:space="preserve"><value>Blocking in the firewall was not completed</value></data>
+  <data name="NoteUnblockFailed" xml:space="preserve"><value>Unblocking in the firewall was not completed</value></data>
+
+  <!-- 管理动作 -->
+  <data name="GuardKernel" xml:space="preserve"><value>This is the Windows kernel and cannot be ended.</value></data>
+  <data name="GuardSelf" xml:space="preserve"><value>This is WinProPort itself. Use the tray menu to quit.</value></data>
+  <data name="GuardSecurity" xml:space="preserve"><value>This is a Windows security component. Ending it would weaken protection, so it is not allowed.</value></data>
+  <data name="GuardService" xml:space="preserve"><value>This process hosts Windows services. Ending it directly may make Windows unstable. Stop the service in the Services app instead.</value></data>
+  <data name="GuardCritical" xml:space="preserve"><value>This is a critical Windows process. Ending it would crash Windows or sign you out, so it is not allowed.</value></data>
+  <data name="KillSuccess" xml:space="preserve"><value>The process was ended.</value></data>
+  <data name="KillNotFound" xml:space="preserve"><value>The process is already gone; nothing to do.</value></data>
+  <data name="KillMismatch" xml:space="preserve"><value>This PID now belongs to a different program, so nothing was done.</value></data>
+  <data name="KillProtected" xml:space="preserve"><value>This is a critical system process, so it was not ended.</value></data>
+  <data name="KillDenied" xml:space="preserve"><value>Not enough rights; admin rights are needed.</value></data>
+  <data name="KillCancelled" xml:space="preserve"><value>Cancelled; nothing was changed.</value></data>
+  <data name="KillFailed" xml:space="preserve"><value>Could not end the process; it may still be running.</value></data>
+  <data name="SaveFailedSettings" xml:space="preserve"><value>Your settings and trust list</value></data>
+  <data name="SaveFailedKnown" xml:space="preserve"><value>Your known ports</value></data>
+  <data name="SaveFailedWatch" xml:space="preserve"><value>Your watch list</value></data>
+  <data name="SaveFailedAnd" xml:space="preserve"><value>{0}, and your watch list</value></data>
+  <data name="SaveFailedBoth" xml:space="preserve"><value>Your settings, trust list and known ports</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>{0} could not be saved. What you see is in effect now, but the disk still holds the last saved version; if saving keeps failing, it will revert after you quit. Retrying automatically.</value></data>
+  <data name="RuleAllPorts" xml:space="preserve"><value>All ports (any scope)</value></data>
+  <data name="RulePort" xml:space="preserve"><value>{0} {1} ({2})</value></data>
+  <data name="RuleUnverified" xml:space="preserve"><value>Unverified signature</value></data>
+  <data name="RuleByHash" xml:space="preserve"><value>Unsigned, checked by file hash</value></data>
+  <data name="CsvHeader" xml:space="preserve"><value>Time,Event,Protocol,Local address,Port,Program,PID,Path,Publisher,Services,Risk,Note</value></data>
+  <data name="ListComma" xml:space="preserve"><value>, </value></data>
+  <data name="NoteJoin" xml:space="preserve"><value>; </value></data>
+
+  <!-- 主窗口 -->
+  <data name="AppTitle" xml:space="preserve"><value>WinProPort – Port Monitor</value></data>
+  <data name="AppSubtitle" xml:space="preserve"><value>Port Monitor</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Maximize" xml:space="preserve"><value>Maximize</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="NavDash" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="NavTime" xml:space="preserve"><value>Timeline</value></data>
+  <data name="NavSet" xml:space="preserve"><value>Settings</value></data>
+  <data name="CardListen" xml:space="preserve"><value>Listening</value></data>
+  <data name="CardConn" xml:space="preserve"><value>Connections</value></data>
+  <data name="CardNew" xml:space="preserve"><value>New ports</value></data>
+  <data name="CardRisk" xml:space="preserve"><value>Flagged</value></data>
+  <data name="CardNewSub" xml:space="preserve"><value>Not in baseline or marked known</value></data>
+  <data name="CardConnSub" xml:space="preserve"><value>{0} more opening or closing</value></data>
+  <data name="CardRiskSub" xml:space="preserve"><value>{0} more to review</value></data>
+  <data name="Lookup" xml:space="preserve"><value>Port lookup</value></data>
+  <data name="LookupHint" xml:space="preserve"><value>Enter a port, e.g. 8080</value></data>
+  <data name="LookupHintShort" xml:space="preserve"><value>Port #</value></data>
+  <data name="LookupBad" xml:space="preserve"><value>Enter a port number from 1 to 65535</value></data>
+  <data name="LookupUsed" xml:space="preserve"><value>Port {0} is in use by {1}</value></data>
+  <data name="LookupMore" xml:space="preserve"><value>{0} more {0|connection uses|connections use} this port</value></data>
+  <data name="LookupConns" xml:space="preserve"><value>Nothing is listening on port {0}, but {1} {1|connection is|connections are} using it</value></data>
+  <data name="LookupConnsSub" xml:space="preserve"><value>Programs using it:</value></data>
+  <data name="LookupFree" xml:space="preserve"><value>Port {0} is free</value></data>
+  <data name="LookupFreeSub" xml:space="preserve"><value>No program is listening on it or using it</value></data>
+  <data name="BtnLocate" xml:space="preserve"><value>Locate</value></data>
+  <data name="BtnFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="BtnKill" xml:space="preserve"><value>End process</value></data>
+  <data name="AckAll" xml:space="preserve"><value>Mark all known</value></data>
+  <data name="AckAllTip" xml:space="preserve"><value>Confirm all current new ports; they will no longer count as new</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>Search program, port, PID, path, service, publisher…</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="ChipListen" xml:space="preserve"><value>Listening</value></data>
+  <data name="ChipNew" xml:space="preserve"><value>New</value></data>
+  <data name="ChipRisk" xml:space="preserve"><value>Review+</value></data>
+  <data name="ChipLan" xml:space="preserve"><value>On LAN</value></data>
+  <data name="ChipTrust" xml:space="preserve"><value>Trusted</value></data>
+  <data name="ChipConn" xml:space="preserve"><value>Connections</value></data>
+  <data name="ChipIn" xml:space="preserve"><value>Incoming</value></data>
+  <data name="ChipInTip" xml:space="preserve"><value>TCP connections from other devices to ports listening on this PC. Connections from this PC to itself do not count. UDP peers cannot be seen, so they are not here.</value></data>
+  <data name="ChipAll" xml:space="preserve"><value>All</value></data>
+  <data name="Count" xml:space="preserve"><value>{0} shown</value></data>
+  <data name="PortTable" xml:space="preserve"><value>Port table</value></data>
+  <data name="ColRisk" xml:space="preserve"><value>Risk</value></data>
+  <data name="ColPort" xml:space="preserve"><value>Port</value></data>
+  <data name="ColProgram" xml:space="preserve"><value>Program</value></data>
+  <data name="ColProtocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="ColLocal" xml:space="preserve"><value>Local address</value></data>
+  <data name="ColScope" xml:space="preserve"><value>Scope</value></data>
+  <data name="ColState" xml:space="preserve"><value>State</value></data>
+  <data name="ColPublisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="ColRemote" xml:space="preserve"><value>Remote</value></data>
+  <data name="ColPeer" xml:space="preserve"><value>Peer</value></data>
+  <data name="ColFrom" xml:space="preserve"><value>From</value></data>
+  <data name="ColAge" xml:space="preserve"><value>Connected</value></data>
+  <data name="ColFirstSeen" xml:space="preserve"><value>First seen</value></data>
+  <data name="ColPath" xml:space="preserve"><value>Full path</value></data>
+  <data name="ColTime" xml:space="preserve"><value>Time</value></data>
+  <data name="ColEvent" xml:space="preserve"><value>Event</value></data>
+  <data name="ColNote" xml:space="preserve"><value>Note</value></data>
+  <data name="BadgeNew" xml:space="preserve"><value>NEW</value></data>
+  <data name="FirstSeenBaseline" xml:space="preserve"><value>{0} (Baseline)</value></data>
+  <data name="EmptyLoading" xml:space="preserve"><value>Reading ports…</value></data>
+  <data name="EmptySearch" xml:space="preserve"><value>No ports match your search</value></data>
+  <data name="EmptyNew" xml:space="preserve"><value>No new ports</value></data>
+  <data name="EmptyRisk" xml:space="preserve"><value>No ports are flagged or need review</value></data>
+  <data name="EmptyTrust" xml:space="preserve"><value>No trusted ports yet</value></data>
+  <data name="EmptyIn" xml:space="preserve"><value>No other device is connected (TCP only)</value></data>
+  <data name="EmptyAll" xml:space="preserve"><value>No data</value></data>
+  <data name="DetailUses" xml:space="preserve"><value> is using </value></data>
+  <data name="DetailPath" xml:space="preserve"><value>Path  </value></data>
+  <data name="DetailParent" xml:space="preserve"><value>Parent process  </value></data>
+  <data name="DetailPublisher" xml:space="preserve"><value>Publisher  </value></data>
+  <data name="DetailServices" xml:space="preserve"><value>Windows services  </value></data>
+  <data name="BtnTrustTip" xml:space="preserve"><value>Stop notifying about this port for this program. Trust ends automatically if the program file is replaced or the port opens more widely (for example, from local only to the LAN)</value></data>
+  <data name="BtnTrust" xml:space="preserve"><value>Trust port</value></data>
+  <data name="BtnUntrust" xml:space="preserve"><value>Remove trust</value></data>
+  <data name="BtnAck" xml:space="preserve"><value>Mark known</value></data>
+  <data name="BtnCopy" xml:space="preserve"><value>Copy details</value></data>
+  <data name="BtnBlock" xml:space="preserve"><value>Block port</value></data>
+  <data name="BtnUnblock" xml:space="preserve"><value>Unblock port</value></data>
+  <data name="BtnBlockTip" xml:space="preserve"><value>Use Windows Firewall to stop other devices from reaching this port (needs admin approval)</value></data>
+  <data name="KillTip" xml:space="preserve"><value>Force this program to end (asks you to confirm first)</value></data>
+  <data name="ServicesShared" xml:space="preserve"><value>{0} (one process hosts several services; WinProPort cannot tell which one)</value></data>
+  <data name="ServicePrefix" xml:space="preserve"><value>Service: {0}</value></data>
+  <data name="RiskFullTrusted" xml:space="preserve"><value>Trusted (rules say: {0})</value></data>
+  <data name="RiskFull" xml:space="preserve"><value>Risk level: {0}</value></data>
+  <data name="CopyProgram" xml:space="preserve"><value>Program: {0} (PID {1})</value></data>
+  <data name="CopyPath" xml:space="preserve"><value>Path: {0}</value></data>
+  <data name="CopyParent" xml:space="preserve"><value>Parent process: {0}</value></data>
+  <data name="CopyServices" xml:space="preserve"><value>Services: {0}</value></data>
+  <data name="CopyNoServices" xml:space="preserve"><value>Services: none</value></data>
+  <data name="CopyPublisher" xml:space="preserve"><value>Publisher: {0}</value></data>
+  <data name="CopyPort" xml:space="preserve"><value>Port: {0} {1} port {2} ({3}, {4})</value></data>
+  <data name="CopyRemote" xml:space="preserve"><value>Remote: {0}</value></data>
+  <data name="CopyFirstSeen" xml:space="preserve"><value>First seen: {0}</value></data>
+  <data name="Radar" xml:space="preserve"><value>Port radar</value></data>
+  <data name="RadarSum" xml:space="preserve"><value>Local {0} · LAN {1}</value></data>
+  <data name="RadarRings" xml:space="preserve"><value>Inner: local  Outer: LAN</value></data>
+  <data name="RadarCenter" xml:space="preserve"><value>Local</value></data>
+  <data name="RadarTip" xml:space="preserve"><value>Click to find it in the table</value></data>
+  <data name="Recent" xml:space="preserve"><value>Recent events</value></data>
+  <data name="RecentNone" xml:space="preserve"><value>No port changes yet</value></data>
+  <data name="StatusOk" xml:space="preserve"><value>Monitoring · Scans every {0} s · Baseline from {1} · Data stays on this PC</value></data>
+  <data name="StatusBad" xml:space="preserve"><value>Scan failed, retrying: {0}</value></data>
+  <data name="StatusStarting" xml:space="preserve"><value>Starting…</value></data>
+  <data name="UndoAck" xml:space="preserve"><value>Undo mark all</value></data>
+  <data name="UndoAckTip" xml:space="preserve"><value>Turn the ports marked that time back into new ones, without affecting anything you did later. Only the most recent time can be undone, and not after you quit.</value></data>
+
+  <!-- 时间线 -->
+  <data name="Export" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="ExportTip" xml:space="preserve"><value>Export the events in this time range that match the search</value></data>
+  <data name="TimeSearchHint" xml:space="preserve"><value>Program, port or path…</value></data>
+  <data name="PrevDay" xml:space="preserve"><value>Previous day</value></data>
+  <data name="NextDay" xml:space="preserve"><value>Next day</value></data>
+  <data name="Today" xml:space="preserve"><value>Today</value></data>
+  <data name="LastNight" xml:space="preserve"><value>Last night</value></data>
+  <data name="LastNightTip" xml:space="preserve"><value>Yesterday 18:00 – Today 08:00</value></data>
+  <data name="BarsOpened" xml:space="preserve"><value>Opened   </value></data>
+  <data name="BarsClosed" xml:space="preserve"><value>Closed   </value></data>
+  <data name="BarsHint" xml:space="preserve"><value>Has flagged ports   Click an hour to show only that hour</value></data>
+  <data name="HistoryTable" xml:space="preserve"><value>History events</value></data>
+  <data name="TimeEmpty" xml:space="preserve"><value>No port events in this period</value></data>
+  <data name="DayFormat" xml:space="preserve"><value>ddd, MMM d, yyyy</value></data>
+  <data name="HourFormat" xml:space="preserve"><value>MMM d, HH</value></data>
+  <data name="HourRange" xml:space="preserve"><value>{0}:00 – {1}:00</value></data>
+  <data name="HourOnly" xml:space="preserve"><value>Only {0}:00–{1}:00 · {2} {2|event|events}</value></data>
+  <data name="HourAll" xml:space="preserve"><value>{0} {0|event|events}</value></data>
+  <data name="HourTick" xml:space="preserve"><value>{0:00}</value></data>
+  <data name="BarTip" xml:space="preserve"><value>One hour from {0}:00
+Opened {1} ({2} flagged)
+Closed {3}</value></data>
+  <data name="EventAction" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="EventVerified" xml:space="preserve"><value>{0} verified: {1} · {2}</value></data>
+  <data name="EventPlain" xml:space="preserve"><value>{0} {1} · {2}</value></data>
+  <data name="EventTip" xml:space="preserve"><value>{0} {1}
+Program: {2} (PID {3})
+Path: {4}
+Risk: {5}</value></data>
+  <data name="CsvFilter" xml:space="preserve"><value>CSV files</value></data>
+  <data name="CsvName" xml:space="preserve"><value>WinProPort-history-{0}.csv</value></data>
+
+  <!-- 谁正在连进来 -->
+  <data name="PeerLan" xml:space="preserve"><value>Same LAN</value></data>
+  <data name="PeerVpn" xml:space="preserve"><value>VPN / CGNAT</value></data>
+  <data name="PeerInternet" xml:space="preserve"><value>Internet</value></data>
+  <data name="PeerUncertain" xml:space="preserve"><value>Uncertain</value></data>
+  <data name="SpanSeconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="DetailIn" xml:space="preserve"><value>Incoming  </value></data>
+  <data name="InNone" xml:space="preserve"><value>No other device is connected here.</value></data>
+  <data name="InUdp" xml:space="preserve"><value>UDP has no connections, so it is not possible to see who is using this port.</value></data>
+  <data name="InCount" xml:space="preserve"><value>{0} {0|connection|connections}; times count from when WinProPort first saw them:</value></data>
+  <data name="InPeer" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="InMore" xml:space="preserve"><value>{0} more; see “Incoming” above.</value></data>
+  <data name="InOne" xml:space="preserve"><value>From: {0}. Connected for {1} (counted from when WinProPort first saw it).</value></data>
+  <data name="InListenerClosed" xml:space="preserve"><value> The listening port has closed, but this connection is still open.</value></data>
+  <data name="InUnsureOther" xml:space="preserve"><value>Unclear which side started it: a different program is listening, or the peer uses a well-known service port. Seen for {0}.</value></data>
+  <data name="InUnsureNoListener" xml:space="preserve"><value>Unclear which side started it: no matching listening port was seen; it may have closed earlier. Seen for {0}.</value></data>
+
+  <!-- 离开期间摘要 -->
+  <data name="AwayTitle" xml:space="preserve"><value>You were away for {0}. </value></data>
+  <data name="AwayOpened" xml:space="preserve"><value>{0} new {0|port|ports} opened: {1} flagged, {2} to review. </value></data>
+  <data name="AwayNone" xml:space="preserve"><value>No new ports opened. </value></data>
+  <data name="AwayNoneSeen" xml:space="preserve"><value>No new ports opened in the recorded time. </value></data>
+  <data name="AwayGap" xml:space="preserve"><value>Nothing was recorded from {0} to {1} (WinProPort was not running, or the PC was asleep). </value></data>
+  <data name="AwayGaps" xml:space="preserve"><value>Nothing was recorded in {0} periods, {1} in total (WinProPort was not running, or the PC was asleep). </value></data>
+  <data name="SpanMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="SpanHours" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="SpanDays" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="AwayWatched" xml:space="preserve"><value>{0} watched {0|port|ports} changed: {1}{2}. </value></data>
+  <data name="AwayWatchedMore" xml:space="preserve"><value> and more</value></data>
+  <data name="AwayListJoin" xml:space="preserve"><value>, </value></data>
+  <data name="AwayView" xml:space="preserve"><value>View timeline</value></data>
+  <data name="AwayClose" xml:space="preserve"><value>Dismiss this summary</value></data>
+  <data name="AwayTip" xml:space="preserve"><value>{0} to {1}. Click to see this period in the timeline.
+Counts ports that are neither marked as known nor trusted. Temporary UDP ports (browsers etc.) are left out unless they need review.</value></data>
+
+  <!-- 设置 -->
+  <data name="SetMonitor" xml:space="preserve"><value>Monitoring and notifications</value></data>
+  <data name="SetSec1" xml:space="preserve"><value>1 s</value></data>
+  <data name="SetSec2" xml:space="preserve"><value>2 s</value></data>
+  <data name="SetSec5" xml:space="preserve"><value>5 s</value></data>
+  <data name="SetScan" xml:space="preserve"><value>Scan interval</value></data>
+  <data name="SetScanSub" xml:space="preserve"><value>1 second is recommended. A longer interval finds new ports later and is more likely to miss short-lived ones.</value></data>
+  <data name="SetNotify" xml:space="preserve"><value>Show Windows notifications for new ports</value></data>
+  <data name="SetNotifySub" xml:space="preserve"><value>When off, new ports are still highlighted and saved to history</value></data>
+  <data name="SetNotable" xml:space="preserve"><value>Review+</value></data>
+  <data name="SetAll" xml:space="preserve"><value>All new</value></data>
+  <data name="SetWhich" xml:space="preserve"><value>Which new ports to notify about</value></data>
+  <data name="SetWhichSub" xml:space="preserve"><value>The rest are still highlighted and saved to history. You are always notified, whatever the level, when a program file is replaced, trust ends, or a port opens more widely.</value></data>
+  <data name="SetWindow" xml:space="preserve"><value>Window and startup</value></data>
+  <data name="SetLanguage" xml:space="preserve"><value>Language</value></data>
+  <data name="SetLanguageSub" xml:space="preserve"><value>Takes effect right away, no restart needed. "System" uses Chinese on Chinese Windows and English everywhere else.</value></data>
+  <data name="SetLanguageMissing" xml:space="preserve"><value>The Chinese text file (zh-Hans folder) is missing, so only English is available.</value></data>
+  <data name="SetLangSystem" xml:space="preserve"><value>System</value></data>
+  <data name="SetTray" xml:space="preserve"><value>Close button minimizes to tray</value></data>
+  <data name="SetTraySub" xml:space="preserve"><value>When off, closing the window quits WinProPort and stops monitoring</value></data>
+  <data name="SetDrawing" xml:space="preserve"><value>Smooth drawing (uses the graphics card)</value></data>
+  <data name="SetDrawingSub" xml:space="preserve"><value>Less stutter when you resize the window or scroll the table. Uses about 100 to 260 MB more memory while the main window is open. Takes effect right away.</value></data>
+  <data name="DrawingRemote" xml:space="preserve"><value>On, but not used right now: this is a Remote Desktop session.</value></data>
+  <data name="DrawingNoGpu" xml:space="preserve"><value>On, but not used right now: no usable graphics card. It is tried again the next time you open the window.</value></data>
+  <data name="DrawingFailed" xml:space="preserve"><value>On, but not used until you restart WinProPort: the graphics card reported an error.</value></data>
+  <data name="SayDrawingFailed" xml:space="preserve"><value>The graphics card reported an error, so WinProPort restarted without it</value></data>
+  <data name="SetMini" xml:space="preserve"><value>Show the mini monitor</value></data>
+  <data name="SetMiniSub" xml:space="preserve"><value>A small window with the current status and latest alert; click it to open the main window</value></data>
+  <data name="SetAuto" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="SetAutoSub" xml:space="preserve"><value>Only adds a startup entry for the current user (HKCU); runs in the tray after you sign in</value></data>
+  <data name="SetTrusted" xml:space="preserve"><value>Trusted programs</value></data>
+  <data name="SetTrustedNone" xml:space="preserve"><value>No trusted programs yet. Select a row on the dashboard and click "Trust port", or right-click it to trust the whole program.</value></data>
+  <data name="SetBlocked" xml:space="preserve"><value>Blocked ports</value></data>
+  <data name="SetBlockedReading" xml:space="preserve"><value>Reading…</value></data>
+  <data name="SetBlockedFail" xml:space="preserve"><value>Could not read the firewall rules, so they cannot be listed right now.</value></data>
+  <data name="SetBlockedNone" xml:space="preserve"><value>No blocked ports. Select a row on the dashboard and click "Block port"; blocked ports are listed here.</value></data>
+  <data name="BlockedUnused" xml:space="preserve"><value>No program is using this port right now</value></data>
+  <data name="BlockedUsed" xml:space="preserve"><value>In use by: {0}</value></data>
+  <data name="UnblockMore" xml:space="preserve"><value>Unblock…</value></data>
+  <data name="UnblockName" xml:space="preserve"><value>Unblock {0}</value></data>
+  <data name="SetData" xml:space="preserve"><value>Data</value></data>
+  <data name="SetDataText" xml:space="preserve"><value>All data stays on this PC: {0}
+History keeps about 100,000 events (40 MB) and then drops the oldest. It records only when listening ports open and close, not individual connections or the temporary UDP ports that system services change frequently.</value></data>
+  <data name="OpenData" xml:space="preserve"><value>Open data folder</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>Export all history</value></data>
+  <data name="Rebase" xml:space="preserve"><value>Reset baseline</value></data>
+
+  <!-- 右键菜单 -->
+  <data name="MenuTrustAll" xml:space="preserve"><value>Trust all ports for this app</value></data>
+  <data name="MenuTrustAllTip" xml:space="preserve"><value>Good for programs that keep changing ports, such as browsers</value></data>
+  <data name="MenuWatchPort" xml:space="preserve"><value>Watch port {0}</value></data>
+  <data name="MenuUnwatchPort" xml:space="preserve"><value>Stop watching port {0}</value></data>
+  <data name="MenuWatchProgram" xml:space="preserve"><value>Watch app {0}</value></data>
+  <data name="MenuUnwatchProgram" xml:space="preserve"><value>Stop watching app {0}</value></data>
+  <data name="MenuWatchTip" xml:space="preserve"><value>Notifies you when it opens, closes or changes programs, whatever “Which ports” is set to. View and manage it in Settings</value></data>
+  <data name="MenuFolder" xml:space="preserve"><value>Open file location</value></data>
+  <data name="MenuMore" xml:space="preserve"><value>{0}…</value></data>
+
+  <!-- 操作结果 -->
+  <data name="SayClosedPort" xml:space="preserve"><value>This port is already closed; see the timeline for its record</value></data>
+  <data name="SayCopied" xml:space="preserve"><value>Details copied</value></data>
+  <data name="SayClipboard" xml:space="preserve"><value>The clipboard is in use by another program; please try again</value></data>
+  <data name="SayAcked" xml:space="preserve"><value>Marked port {0} as known</value></data>
+  <data name="SayUntrusted" xml:space="preserve"><value>Removed trust for {0}</value></data>
+  <data name="SayWatched" xml:space="preserve"><value>Watching {0}; you will be notified of changes</value></data>
+  <data name="SayUnwatched" xml:space="preserve"><value>Stopped watching {0}</value></data>
+  <data name="SayWatchFull" xml:space="preserve"><value>The watch list holds up to {0} items; remove some in Settings first</value></data>
+  <data name="SayCantTrust" xml:space="preserve"><value>This program's identity cannot be verified, so it cannot be trusted</value></data>
+  <data name="SayTrustPending" xml:space="preserve"><value>The signature is still being checked; please try again shortly</value></data>
+  <data name="SayTrustedAll" xml:space="preserve"><value>Trusted all ports for {0}</value></data>
+  <data name="SayTrusted" xml:space="preserve"><value>Trusted port {1} for {0} ({2})</value></data>
+  <data name="SayNotSaved" xml:space="preserve"><value>{0}, but it could not be saved and may be lost after you quit</value></data>
+  <data name="SayKill" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="SayBlocked" xml:space="preserve"><value>Blocked {0}</value></data>
+  <data name="SayUnblocked" xml:space="preserve"><value>Unblocked {0}</value></data>
+  <data name="SayCancelled" xml:space="preserve"><value>Cancelled; nothing was changed</value></data>
+  <data name="SayBlockUnknown" xml:space="preserve"><value>Unknown whether the port was blocked: the firewall rules could not be read</value></data>
+  <data name="SayUnblockUnknown" xml:space="preserve"><value>Unknown whether the port was unblocked: the firewall rules could not be read</value></data>
+  <data name="SayBlockFailed" xml:space="preserve"><value>Could not block the port (netsh returned {0}); the firewall rules did not change</value></data>
+  <data name="SayUnblockFailed" xml:space="preserve"><value>Could not unblock the port (netsh returned {0}); the firewall rules did not change</value></data>
+  <data name="SayNoNew" xml:space="preserve"><value>There are no new ports right now</value></data>
+  <data name="SayAckedAll" xml:space="preserve"><value>Marked {0} {0|port|ports} as known</value></data>
+  <data name="SayAckedNone" xml:space="preserve"><value>No ports were marked</value></data>
+  <data name="SaySkipped" xml:space="preserve"><value>; {0} changed while you were confirming and {0|was|were} skipped</value></data>
+  <data name="SayUndone" xml:space="preserve"><value>Undone: {0} {0|port is|ports are} back to how {0|it was|they were}</value></data>
+  <data name="SayUndoKept" xml:space="preserve"><value>; {0} had later changes and {0|was|were} left as is</value></data>
+  <data name="SayExported" xml:space="preserve"><value>Exported {0} {0|event|events} to {1}</value></data>
+  <data name="SayExportFailed" xml:space="preserve"><value>Export failed: {0}</value></data>
+  <data name="SayAutoFailed" xml:space="preserve"><value>Could not change the startup entry: {0}</value></data>
+  <data name="SayFileGone" xml:space="preserve"><value>The file is no longer there: {0}</value></data>
+  <data name="SayOpenFailed" xml:space="preserve"><value>Could not open: {0}</value></data>
+  <data name="SaySavedNow" xml:space="preserve"><value>What could not be saved earlier has now been saved</value></data>
+
+  <!-- 对话框 -->
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="AskTrust" xml:space="preserve"><value>Trust {0}?</value></data>
+  <data name="AskTrustBody" xml:space="preserve"><value>It is currently marked Flagged:
+{0}</value></data>
+  <data name="AskTrustImpact" xml:space="preserve"><value>Once trusted, it no longer triggers notifications or counts as flagged. Make sure you recognize this program.</value></data>
+  <data name="AskTrustYes" xml:space="preserve"><value>Trust anyway</value></data>
+  <data name="AskTrustAll" xml:space="preserve"><value>Trust all ports for {0}?</value></data>
+  <data name="AskTrustAllImpact" xml:space="preserve"><value>What this does:
+• No more notifications for any port it opens, now or later, in any scope, including ports open to the LAN
+• Trust ends automatically if the program file changes to a different publisher or different content
+• To trust only this one port, use "Trust port" instead</value></data>
+  <data name="AskTrustAllYes" xml:space="preserve"><value>Trust all ports</value></data>
+  <data name="AskKill" xml:space="preserve"><value>End {0} (PID {1})?</value></data>
+  <data name="AskKillBody" xml:space="preserve"><value>Path: {0}
+Parent process: {1}</value></data>
+  <data name="AskKillImpact" xml:space="preserve"><value>What this does:
+• The program closes immediately and unsaved work is lost
+• Its {0} listening {0|port closes|ports close} too{1}
+• Some programs may restart by themselves</value></data>
+  <data name="AskKillServices" xml:space="preserve"><value>
+• It also stops the services it hosts: {0}</value></data>
+  <data name="AskElevate" xml:space="preserve"><value>Admin rights needed</value></data>
+  <data name="AskElevateBody" xml:space="preserve"><value>{0} runs with higher rights. If you continue, Windows shows a User Account Control (UAC) prompt.</value></data>
+  <data name="AskElevateImpact" xml:space="preserve"><value>The elevated helper checks the PID and process start time again, handles only this process, and then exits.</value></data>
+  <data name="AskElevateYes" xml:space="preserve"><value>Continue</value></data>
+  <data name="AskUnblock" xml:space="preserve"><value>Unblock {0}?</value></data>
+  <data name="AskUnblockBody" xml:space="preserve"><value>This deletes the firewall rule that WinProPort created:
+{0}</value></data>
+  <data name="AskUnblockImpact" xml:space="preserve"><value>What this does: your other firewall rules decide again whether other devices can reach this port. Windows shows a UAC prompt.</value></data>
+  <data name="AskUnblockYes" xml:space="preserve"><value>Unblock</value></data>
+  <data name="AskBlock" xml:space="preserve"><value>Block {0}?</value></data>
+  <data name="AskBlockBody" xml:space="preserve"><value>This adds an inbound block rule:
+{0}</value></data>
+  <data name="AskBlockImpact" xml:space="preserve"><value>What this does:
+• Other devices can no longer connect to this port, whichever program uses it
+• Access from this PC (127.0.0.1) still works, and the program is not closed
+• Windows shows a UAC prompt. The rule stays until you remove it under Settings → Blocked ports, even after the program is closed</value></data>
+  <data name="AskBlockYes" xml:space="preserve"><value>Block</value></data>
+  <data name="AskAckAll" xml:space="preserve"><value>Mark {0} new {0|port|ports} as known?</value></data>
+  <data name="AskAckAllNone" xml:space="preserve"><value>None of them are Review or Flagged.</value></data>
+  <data name="AskAckAllSome" xml:space="preserve"><value>{0} {0|needs|need} a look first ({1} Flagged, {2} Review). Make sure you recognize {0|it|them}.</value></data>
+  <data name="AskAckAllChecking" xml:space="preserve"><value>
+{0} still {0|has its signature|have their signatures} being checked, so the risk level may go up.</value></data>
+  <data name="AskAckAllImpact" xml:space="preserve"><value>What this does:
+• These ports no longer count as new, and you are not notified when the same program opens them again, unless its file changes
+• Risk levels stay the same, and flagged ports are still flagged
+• You can undo this at the bottom of the window</value></data>
+  <data name="AskAckAllYes" xml:space="preserve"><value>Mark all known</value></data>
+  <data name="AskRebase" xml:space="preserve"><value>Reset the baseline?</value></data>
+  <data name="AskRebaseBody" xml:space="preserve"><value>All ports listening right now will be treated as known.</value></data>
+  <data name="AskRebaseImpact" xml:space="preserve"><value>What this does: all current "new" marks are cleared. Flagged and high-risk items are still marked; being in the baseline does not make them safe.</value></data>
+  <data name="AskRebaseYes" xml:space="preserve"><value>Reset</value></data>
+  <data name="AskClose" xml:space="preserve"><value>Keep monitoring from the system tray?</value></data>
+  <data name="AskCloseBody" xml:space="preserve"><value>After you close the window, WinProPort stays in the tray at the right end of the taskbar and still notifies you about new ports worth reviewing.</value></data>
+  <data name="AskCloseImpact" xml:space="preserve"><value>To quit completely: right-click the tray icon → Quit.
+You can change this in Settings. This message does not appear again after you choose "Minimize to tray" or "Quit now".</value></data>
+  <data name="AskCloseTray" xml:space="preserve"><value>Minimize to tray</value></data>
+  <data name="AskCloseQuit" xml:space="preserve"><value>Quit now</value></data>
+
+  <!-- 悬浮窗 -->
+  <data name="MiniTitle" xml:space="preserve"><value>WinProPort mini monitor</value></data>
+  <data name="MiniTip" xml:space="preserve"><value>Click to open the main window; drag to move</value></data>
+  <data name="MiniHide" xml:space="preserve"><value>Hide the mini monitor</value></data>
+  <data name="MiniPin" xml:space="preserve"><value>Keep on top</value></data>
+  <data name="MiniPinned" xml:space="preserve"><value>Always on top; click to turn off</value></data>
+  <data name="MiniUnpinned" xml:space="preserve"><value>Click to keep on top</value></data>
+  <data name="MiniStarting" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="MiniNoNew" xml:space="preserve"><value>No new ports</value></data>
+  <data name="MiniError" xml:space="preserve"><value>Scan failed</value></data>
+  <data name="MiniStatus" xml:space="preserve"><value>Listening {0} · New {1} · Flagged {2}</value></data>
+  <data name="MiniNone" xml:space="preserve"><value>No new ports since WinProPort started</value></data>
+  <data name="MiniConns" xml:space="preserve"><value>{0} active {0|connection|connections}</value></data>
+  <data name="MiniKnown" xml:space="preserve"><value>Known</value></data>
+  <data name="MiniClosed" xml:space="preserve"><value>{0} (closed)</value></data>
+  <data name="MiniOpened" xml:space="preserve"><value>Opened {0} · {1} · {2}</value></data>
+
+  <!-- 托盘和通知 -->
+  <data name="TrayTip" xml:space="preserve"><value>WinProPort
+Listening {0} · Connections {1}
+New {2} ({3} to review) · Flagged {4}</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Open main window</value></data>
+  <data name="TrayMiniHide" xml:space="preserve"><value>Hide mini monitor</value></data>
+  <data name="TrayMiniShow" xml:space="preserve"><value>Show mini monitor</value></data>
+  <data name="TrayMute" xml:space="preserve"><value>Turn off notifications</value></data>
+  <data name="TrayUnmute" xml:space="preserve"><value>Turn on notifications</value></data>
+  <data name="TrayQuit" xml:space="preserve"><value>Quit (stop monitoring)</value></data>
+  <data name="ToastNew" xml:space="preserve"><value>New {0} {1}</value></data>
+  <data name="ToastProgram" xml:space="preserve"><value>Program: {0}</value></data>
+  <data name="ToastService" xml:space="preserve"><value> ({0})</value></data>
+  <data name="ToastCorrected" xml:space="preserve"><value>Update: {0} · {1}</value></data>
+  <data name="ToastCorrectedMany" xml:space="preserve"><value>Update: {0} new ports need review</value></data>
+  <data name="ToastSigDone" xml:space="preserve"><value>Signature checked. {0}</value></data>
+  <data name="ToastMergedOne" xml:space="preserve"><value>New port {0} · {1}</value></data>
+  <data name="ToastMerged" xml:space="preserve"><value>{0} more new listening ports</value></data>
+  <data name="ToastNamesMore" xml:space="preserve"><value>{0}… ({1} in total)</value></data>
+  <data name="ToastHintTitle" xml:space="preserve"><value>WinProPort is still monitoring</value></data>
+  <data name="ToastHint" xml:space="preserve"><value>Click the tray icon to reopen it, or right-click it to quit.</value></data>
+  <data name="ToastSettings" xml:space="preserve"><value>WinProPort settings restored</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>The settings file was damaged. Default settings are in use (the old file was kept as settings.json.corrupt)</value></data>
+  <data name="SettingsRestored" xml:space="preserve"><value>The settings file was damaged and has been restored from the backup</value></data>
+  <data name="ToastDrawing" xml:space="preserve"><value>WinProPort can’t draw its windows</value></data>
+  <data name="ToastDrawingText" xml:space="preserve"><value>Drawing failed. Monitoring is still running. Right-click the tray icon, choose “Quit (stop monitoring)”, then open WinProPort again.</value></data>
+  <data name="ToastNotSaved" xml:space="preserve"><value>WinProPort could not save</value></data>
+
+  <!-- 关注列表 -->
+  <data name="SetWatched" xml:space="preserve"><value>Watch list</value></data>
+  <data name="SetWatchedSub" xml:space="preserve"><value>Get notified when a watched port or app opens, closes or changes programs. A port that disappears is checked again after about 5 seconds before it counts as closed, so a service restart is not reported. Right-click a row in the port table to add it.</value></data>
+  <data name="Unwatch" xml:space="preserve"><value>Stop watching</value></data>
+  <data name="UnwatchName" xml:space="preserve"><value>Stop watching {0}</value></data>
+  <data name="WatchStatusWait" xml:space="preserve"><value>Reading ports…</value></data>
+  <data name="WatchStatusOpen" xml:space="preserve"><value>Open: {0}</value></data>
+  <data name="WatchStatusPending" xml:space="preserve"><value>Just disappeared, checking whether it closed: {0}</value></data>
+  <data name="WatchStatusClosedWas" xml:space="preserve"><value>Not open (last used by {0})</value></data>
+  <data name="WatchStatusClosed" xml:space="preserve"><value>Not open</value></data>
+  <data name="WatchStatusNoPorts" xml:space="preserve"><value>No open ports right now</value></data>
+  <data name="WatchStatusPorts" xml:space="preserve"><value>{1} open {1|port|ports}: {0}</value></data>
+  <data name="WatchTitle" xml:space="preserve"><value>Watched {0}</value></data>
+  <data name="WatchOpened" xml:space="preserve"><value>{0} opened</value></data>
+  <data name="WatchClosed" xml:space="preserve"><value>{0} closed</value></data>
+  <data name="WatchChanged" xml:space="preserve"><value>{0} changed programs</value></data>
+  <data name="WatchLeft" xml:space="preserve"><value>{0} no longer uses {1}</value></data>
+  <data name="WatchAdded" xml:space="preserve"><value>{0} has another program</value></data>
+  <data name="WatchDetailChanged" xml:space="preserve"><value>It was {0}, now it is {1}</value></data>
+  <data name="WatchDetailMoved" xml:space="preserve"><value>Same name ({0}), but the file is in a different place</value></data>
+  <data name="WatchDetailLeft" xml:space="preserve"><value>The port is still open, now used by {0}</value></data>
+  <data name="WatchDetailLeftUnknown" xml:space="preserve"><value>The port is still open, but the program using it could not be read</value></data>
+  <data name="WatchDetailAdded" xml:space="preserve"><value>It was only {0}; now {1} uses it too</value></data>
+  <data name="WatchDetailOpenedOther" xml:space="preserve"><value>Now {0}; last time it was {1}</value></data>
+  <data name="WatchAlso" xml:space="preserve"><value>On your watch list.</value></data>
+  <data name="WatchAlsoWas" xml:space="preserve"><value>On your watch list; it was used by {0} before.</value></data>
+  <data name="WatchAlsoLeft" xml:space="preserve"><value>{0} on your watch list no longer uses this port.</value></data>
+  <data name="WatchLast" xml:space="preserve"><value>It changes too often; no more separate notifications about it for 10 minutes.</value></data>
+  <data name="WatchMerged" xml:space="preserve"><value>{0} changes to watched ports</value></data>
+  <data name="WatchMergedLine" xml:space="preserve"><value>Watched: {0}</value></data>
+  <data name="ToastWatch" xml:space="preserve"><value>WinProPort watch list</value></data>
+  <data name="WatchReset" xml:space="preserve"><value>The watch list file was damaged. The list is now empty (the old file was kept as watch.json.corrupt)</value></data>
+  <data name="WatchRestored" xml:space="preserve"><value>The watch list file was damaged and has been restored from the backup</value></data>
+
+  <!-- 快捷键查端口 -->
+  <data name="SetHotkey" xml:space="preserve"><value>Port lookup shortcut</value></data>
+  <data name="SetHotkeySub" xml:space="preserve"><value>Press it in any program to open a small window that shows who is using a port</value></data>
+  <data name="HotkeyIdle" xml:space="preserve"><value>Click the box to change it. The window does not open over games in exclusive full screen.</value></data>
+  <data name="HotkeyCapture" xml:space="preserve"><value>Press the new combination now, for example Ctrl+Alt+P.</value></data>
+  <data name="HotkeyPress" xml:space="preserve"><value>Press keys</value></data>
+  <data name="HotkeyBoxName" xml:space="preserve"><value>Shortcut keys</value></data>
+  <data name="HotkeyInvalid" xml:space="preserve"><value>Use at least two of Ctrl, Alt and Shift plus a letter, digit or function key (not F12). Nothing was changed.</value></data>
+  <data name="HotkeyTaken" xml:space="preserve"><value>{0} is already in use by another program and is not active. </value></data>
+  <data name="HotkeyFailed" xml:space="preserve"><value>{0} could not be registered (error {1}) and is not active. </value></data>
+  <data name="HotkeyKept" xml:space="preserve"><value>{0} is still in use.</value></data>
+  <data name="HotkeyRetry" xml:space="preserve"><value>Choose another one in Settings, or close the program using it and turn the switch on again. It will also be tried again at the next start.</value></data>
+  <data name="ToastHotkey" xml:space="preserve"><value>WinProPort shortcut is not active</value></data>
+  <data name="SayHotkey" xml:space="preserve"><value>Shortcut changed to {0}</value></data>
+  <data name="QuickTitle" xml:space="preserve"><value>WinProPort port lookup</value></data>
+  <data name="QuickEsc" xml:space="preserve"><value>Esc to close</value></data>
+  <data name="QuickGo" xml:space="preserve"><value>Show in the main window</value></data>
+  <data name="QuickGoHint" xml:space="preserve"><value>Press Enter or click to show it in the main window</value></data>
+</root>

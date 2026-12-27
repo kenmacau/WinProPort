@@ -5,6 +5,9 @@ namespace WinProPort.Core;
 
 internal static unsafe partial class Native
 {
+    [LibraryImport("kernel32.dll")]
+    internal static partial ulong GetTickCount64();
+
     [LibraryImport("iphlpapi.dll")]
     internal static partial uint GetExtendedTcpTable(void* table, ref uint size, int order, int af, int tableClass, uint reserved);
 

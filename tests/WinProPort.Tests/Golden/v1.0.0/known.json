@@ -1,0 +1,150 @@
+{
+  "BaselineUtc": "2026-01-02T03:04:05Z",
+  "Entries": [
+    {
+      "Proto": "Tcp",
+      "Port": 100,
+      "Scope": "Loopback",
+      "Program": "name:system",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": true,
+      "Acked": true,
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 101,
+      "Scope": "Loopback",
+      "Program": "name:无归属进程",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": true,
+      "Acked": true,
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 102,
+      "Scope": "Loopback",
+      "Program": "name:进程已退出",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": true,
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 103,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": true,
+      "Acked": true,
+      "Sha256": "X",
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 104,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": true,
+      "Sha256": "X",
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 105,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": true,
+      "Acked": true,
+      "Sha256": "X",
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 106,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "LastAlertUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": false,
+      "Sha256": "X",
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 107,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": true,
+      "Sha256": "X",
+      "Unreadable": false,
+      "FileNote": "读不到程序文件，无法确认是否和上次相同"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 108,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "LastAlertUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": false,
+      "Sha256": "X",
+      "Unreadable": false,
+      "FileNote": "程序文件和上次不同"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 109,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "LastAlertUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": false,
+      "Sha256": "X",
+      "Unreadable": false,
+      "FileNote": "上次没能读到程序文件，无法确认是否和这次相同"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 110,
+      "Scope": "Loopback",
+      "Program": "name:需要管理员权限",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": false,
+      "Acked": true,
+      "Unreadable": false
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 445,
+      "Scope": "AllInterfaces",
+      "Program": "name:system",
+      "FirstSeenUtc": "2026-01-02T03:04:05Z",
+      "LastSeenUtc": "2026-01-02T03:04:05Z",
+      "Baseline": true,
+      "Acked": true,
+      "Unreadable": false
+    }
+  ]
+}

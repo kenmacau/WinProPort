@@ -1,0 +1,611 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 中文。Note 开头的键名会写进 history.jsonl，不能改名 -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <!-- 标签 -->
+  <data name="ScopeLoopback" xml:space="preserve"><value>仅本机</value></data>
+  <data name="ScopeAll" xml:space="preserve"><value>所有网卡</value></data>
+  <data name="ScopeSpecific" xml:space="preserve"><value>指定网卡</value></data>
+  <data name="StateListenUdp" xml:space="preserve"><value>监听 (UDP)</value></data>
+  <data name="StateListen" xml:space="preserve"><value>监听</value></data>
+  <data name="StateEstablished" xml:space="preserve"><value>已连接</value></data>
+  <data name="StateConnecting" xml:space="preserve"><value>正在连接</value></data>
+  <data name="StateHandshake" xml:space="preserve"><value>正在握手</value></data>
+  <data name="StateCloseWait" xml:space="preserve"><value>等待关闭</value></data>
+  <data name="StateTimeWait" xml:space="preserve"><value>已断开(收尾)</value></data>
+  <data name="StateClosing" xml:space="preserve"><value>正在断开</value></data>
+  <data name="StateClosed" xml:space="preserve"><value>已关闭</value></data>
+  <data name="SigValid" xml:space="preserve"><value>已签名</value></data>
+  <data name="SigPending" xml:space="preserve"><value>签名检查中</value></data>
+  <data name="SigUnsigned" xml:space="preserve"><value>未签名</value></data>
+  <data name="SigInvalid" xml:space="preserve"><value>签名无效</value></data>
+  <data name="SigInvalidClaims" xml:space="preserve"><value>签名无效（自称 {0}）</value></data>
+  <data name="NeedAdmin" xml:space="preserve"><value>需要管理员权限</value></data>
+  <data name="SigFileMissing" xml:space="preserve"><value>程序文件已不存在</value></data>
+  <data name="NotApplicable" xml:space="preserve"><value>不适用</value></data>
+  <data name="RiskHigh" xml:space="preserve"><value>可疑</value></data>
+  <data name="RiskMedium" xml:space="preserve"><value>留意</value></data>
+  <data name="RiskLow" xml:space="preserve"><value>低</value></data>
+  <data name="RiskNormal" xml:space="preserve"><value>正常</value></data>
+  <data name="RiskChecking" xml:space="preserve"><value>签名检查中</value></data>
+  <data name="RiskProvisional" xml:space="preserve"><value>{0}（签名检查中）</value></data>
+  <data name="RiskCheckingShort" xml:space="preserve"><value>检查中</value></data>
+  <data name="RiskTrusted" xml:space="preserve"><value>已信任</value></data>
+  <data name="KindOpened" xml:space="preserve"><value>打开</value></data>
+  <data name="KindClosed" xml:space="preserve"><value>关闭</value></data>
+  <data name="KindStarted" xml:space="preserve"><value>监控开始</value></data>
+  <data name="KindStopped" xml:space="preserve"><value>监控停止</value></data>
+  <data name="KindAction" xml:space="preserve"><value>操作</value></data>
+  <data name="KindVerified" xml:space="preserve"><value>核实</value></data>
+  <data name="KindNotice" xml:space="preserve"><value>提示</value></data>
+  <data name="PathPid0" xml:space="preserve"><value>连接已断开，由系统收尾，不属于任何程序</value></data>
+  <data name="PathKernel" xml:space="preserve"><value>Windows 内核，没有对应的程序文件</value></data>
+  <data name="PathExited" xml:space="preserve"><value>进程在读取信息前已退出</value></data>
+  <data name="NamePid0" xml:space="preserve"><value>无归属进程</value></data>
+  <data name="NameExited" xml:space="preserve"><value>进程已退出</value></data>
+  <data name="NameIdle" xml:space="preserve"><value>系统空闲进程</value></data>
+  <data name="ParentNone" xml:space="preserve"><value>无</value></data>
+  <data name="ParentUnknown" xml:space="preserve"><value>未知</value></data>
+  <data name="ParentUnknownExited" xml:space="preserve"><value>未知（进程已退出）</value></data>
+  <data name="ParentSystem" xml:space="preserve"><value>无（由系统启动）</value></data>
+  <data name="ParentExited" xml:space="preserve"><value>已退出（原 PID {0}）</value></data>
+  <data name="ParentRunning" xml:space="preserve"><value>{0}（PID {1}）</value></data>
+  <data name="KernelPublisher" xml:space="preserve"><value>Windows 内核</value></data>
+  <data name="SigBadDigest" xml:space="preserve"><value>文件内容和签名对不上，可能被修改过</value></data>
+  <data name="SigExpired" xml:space="preserve"><value>签名证书已过期且没有时间戳</value></data>
+  <data name="SigUntrusted" xml:space="preserve"><value>签发机构不受本机信任（可能是自签名）</value></data>
+  <data name="SigRevoked" xml:space="preserve"><value>签名证书已被吊销</value></data>
+  <data name="SigDistrust" xml:space="preserve"><value>签名证书被明确标记为不信任</value></data>
+  <data name="SigError" xml:space="preserve"><value>校验失败 (0x{0})</value></data>
+
+  <!-- 风险原因 -->
+  <data name="Port1337" xml:space="preserve"><value>常见后门默认端口</value></data>
+  <data name="Port4444" xml:space="preserve"><value>Metasploit 等渗透工具的默认端口</value></data>
+  <data name="Port4445" xml:space="preserve"><value>Metasploit 等渗透工具常用端口</value></data>
+  <data name="Port5554" xml:space="preserve"><value>Sasser 蠕虫用过的端口</value></data>
+  <data name="PortBackdoor" xml:space="preserve"><value>常见后门端口</value></data>
+  <data name="Port6667" xml:space="preserve"><value>IRC 端口，僵尸网络常用</value></data>
+  <data name="PortNetBus" xml:space="preserve"><value>NetBus 木马默认端口</value></data>
+  <data name="Port20034" xml:space="preserve"><value>NetBus 2 木马默认端口</value></data>
+  <data name="Port27374" xml:space="preserve"><value>SubSeven 木马默认端口</value></data>
+  <data name="Port31337" xml:space="preserve"><value>Back Orifice 木马默认端口</value></data>
+  <data name="Port50050" xml:space="preserve"><value>Cobalt Strike 控制端默认端口</value></data>
+  <data name="Port21" xml:space="preserve"><value>FTP 文件传输</value></data>
+  <data name="Port22" xml:space="preserve"><value>SSH 远程登录</value></data>
+  <data name="Port23" xml:space="preserve"><value>Telnet 明文远程登录</value></data>
+  <data name="Port135" xml:space="preserve"><value>Windows RPC</value></data>
+  <data name="Port139" xml:space="preserve"><value>NetBIOS 文件共享</value></data>
+  <data name="Port445" xml:space="preserve"><value>Windows 文件共享</value></data>
+  <data name="Port1433" xml:space="preserve"><value>SQL Server 数据库</value></data>
+  <data name="Port2375" xml:space="preserve"><value>Docker 无认证接口</value></data>
+  <data name="Port3306" xml:space="preserve"><value>MySQL 数据库</value></data>
+  <data name="Port3389" xml:space="preserve"><value>远程桌面</value></data>
+  <data name="Port5432" xml:space="preserve"><value>PostgreSQL 数据库</value></data>
+  <data name="Port5555" xml:space="preserve"><value>安卓调试 (ADB)</value></data>
+  <data name="Port5900" xml:space="preserve"><value>VNC 远程控制</value></data>
+  <data name="Port5985" xml:space="preserve"><value>WinRM 远程管理</value></data>
+  <data name="Port6379" xml:space="preserve"><value>Redis 数据库</value></data>
+  <data name="Port9200" xml:space="preserve"><value>Elasticsearch</value></data>
+  <data name="Port11211" xml:space="preserve"><value>Memcached</value></data>
+  <data name="Port27017" xml:space="preserve"><value>MongoDB 数据库</value></data>
+  <data name="WhyExitedListener" xml:space="preserve"><value>所属进程已退出，无法核实是哪个程序打开的</value></data>
+  <data name="WhyExitedConnection" xml:space="preserve"><value>所属进程已退出，连接正由系统收尾</value></data>
+  <data name="WhyKernel" xml:space="preserve"><value>由 Windows 内核 (System) 持有，可能是文件共享或 HTTP.sys 代替其他服务监听</value></data>
+  <data name="WhyScriptHost" xml:space="preserve"><value>{0} 是脚本/命令行工具，平时很少需要监听端口</value></data>
+  <data name="WhyBackdoorPort" xml:space="preserve"><value>端口 {0}：{1}（仅凭端口号不能定性）</value></data>
+  <data name="WhySensitivePort" xml:space="preserve"><value>{0}（端口 {1}）对局域网开放，不需要的话建议关闭</value></data>
+  <data name="WhyAllInterfaces" xml:space="preserve"><value>监听所有网卡，同一局域网的设备可能访问到（取决于防火墙）</value></data>
+  <data name="WhySpecific" xml:space="preserve"><value>监听在网卡地址上，同一局域网的设备可能访问到</value></data>
+  <data name="WhyLoopback" xml:space="preserve"><value>只监听本机地址，其他设备访问不到</value></data>
+  <data name="WhyFakeName" xml:space="preserve"><value>程序名 {0} 和 Windows 系统进程相同，但路径不在系统目录，可能是冒充</value></data>
+  <data name="WhyLookalike" xml:space="preserve"><value>程序名 {0} 与系统进程 {1} 极其相似，可能是冒充</value></data>
+  <data name="WhyRecycleBin" xml:space="preserve"><value>程序从回收站里运行，很不寻常</value></data>
+  <data name="WhyTemp" xml:space="preserve"><value>程序从临时文件夹 (Temp) 运行，正规软件很少长期这样</value></data>
+  <data name="WhyDownloads" xml:space="preserve"><value>程序直接从“下载”文件夹运行</value></data>
+  <data name="WhyPublic" xml:space="preserve"><value>程序从公用文件夹 (Users\Public) 运行</value></data>
+  <data name="WhyNetworkShare" xml:space="preserve"><value>程序从网络共享位置运行</value></data>
+  <data name="WhySigValid" xml:space="preserve"><value>数字签名有效：{0}</value></data>
+  <data name="UnknownPublisher" xml:space="preserve"><value>未知发布者</value></data>
+  <data name="WhySigUnsigned" xml:space="preserve"><value>程序没有数字签名，无法确认发布者</value></data>
+  <data name="WhySigInvalid" xml:space="preserve"><value>数字签名无效：{0}</value></data>
+  <data name="WhySigDenied" xml:space="preserve"><value>读不到程序文件，签名未核实（需要管理员权限）</value></data>
+  <data name="WhySigMissing" xml:space="preserve"><value>程序文件已不在原位置，无法核实签名</value></data>
+  <data name="WhySigPending" xml:space="preserve"><value>数字签名还在检查中</value></data>
+  <data name="WhyNoPath" xml:space="preserve"><value>程序路径读不到，来源未核实（需要管理员权限）</value></data>
+  <data name="WhySigUnknown" xml:space="preserve"><value>签名状态未知</value></data>
+
+  <!-- 写进历史的说明。这些键名会存进 history.jsonl，发布后不能改名 -->
+  <data name="NoteFileChanged" xml:space="preserve"><value>程序文件和上次不同</value></data>
+  <data name="NoteFileUnreadable" xml:space="preserve"><value>读不到程序文件，无法确认是否和上次相同</value></data>
+  <data name="NoteFileLate" xml:space="preserve"><value>上次没能读到程序文件，无法确认是否和这次相同</value></data>
+  <data name="NoteWiderThanTrust" xml:space="preserve"><value>监听范围比信任时更大（现在是{0}），原来的信任不再适用</value></data>
+  <data name="NoteTrustUnreadable" xml:space="preserve"><value>读不到程序文件，无法确认是否和信任时相同，原来的信任不再适用</value></data>
+  <data name="NoteTrustChanged" xml:space="preserve"><value>程序文件和信任时不同，原来的信任不再适用</value></data>
+  <data name="NoteWider" xml:space="preserve"><value>监听范围比以前更大（以前是{0}，现在是{1}）</value></data>
+  <data name="NoteFoundAtStart" xml:space="preserve"><value>WinProPort 启动时发现，可能在未监控期间打开</value></data>
+  <data name="NoteServicePort" xml:space="preserve"><value>系统服务的动态端口变化，自动视为已知</value></data>
+  <data name="NoteSigPending" xml:space="preserve"><value>签名检查中，结果出来后会补记</value></data>
+  <data name="NoteSigDone" xml:space="preserve"><value>签名检查完成：{0}，风险 {1}</value></data>
+  <data name="NoteCorrected" xml:space="preserve"><value>已补发更正通知</value></data>
+  <data name="NoteAlreadyClosed" xml:space="preserve"><value>端口此时已关闭</value></data>
+  <data name="NoteSeconds" xml:space="preserve"><value>持续 {0} 秒</value></data>
+  <data name="NoteMinutes" xml:space="preserve"><value>持续 {0} 分钟</value></data>
+  <data name="NoteHours" xml:space="preserve"><value>持续 {0} 小时</value></data>
+  <data name="NoteBaseline" xml:space="preserve"><value>已把当前 {0} 个监听端口记为基线；其中的高风险项仍会标出</value></data>
+  <data name="NoteRebaseline" xml:space="preserve"><value>已重新记录基线</value></data>
+  <data name="NoteBaselineLost" xml:space="preserve"><value>基线文件损坏且无备份，已用当前端口重建基线，请留意现有端口</value></data>
+  <data name="NoteBaselineRestored" xml:space="preserve"><value>基线文件损坏，已从备份恢复</value></data>
+  <data name="NoteStarted" xml:space="preserve"><value>WinProPort 开始监控</value></data>
+  <data name="NoteGap" xml:space="preserve"><value>前 {0} 分钟没有记录（电脑睡眠，或程序被暂停）</value></data>
+  <data name="NoteStopped" xml:space="preserve"><value>WinProPort 已退出，之后到下次启动前的端口变化没有记录</value></data>
+  <data name="NoteUntrust" xml:space="preserve"><value>取消信任</value></data>
+  <data name="NoteTrust" xml:space="preserve"><value>信任此端口</value></data>
+  <data name="NoteTrustAll" xml:space="preserve"><value>信任该程序的所有端口</value></data>
+  <data name="NoteKilled" xml:space="preserve"><value>结束进程</value></data>
+  <data name="NoteKillFailed" xml:space="preserve"><value>结束进程未成功：{0}</value></data>
+  <data name="NoteBlocked" xml:space="preserve"><value>防火墙封锁端口</value></data>
+  <data name="NoteUnblocked" xml:space="preserve"><value>防火墙解封端口</value></data>
+  <data name="NoteBlockFailed" xml:space="preserve"><value>防火墙封锁未完成</value></data>
+  <data name="NoteUnblockFailed" xml:space="preserve"><value>防火墙解封未完成</value></data>
+
+  <!-- 管理动作 -->
+  <data name="GuardKernel" xml:space="preserve"><value>这是 Windows 内核，不能结束。</value></data>
+  <data name="GuardSelf" xml:space="preserve"><value>这是 WinProPort 自己，请用托盘菜单退出。</value></data>
+  <data name="GuardSecurity" xml:space="preserve"><value>这是 Windows 安全组件，结束它会降低系统防护，已禁止。</value></data>
+  <data name="GuardService" xml:space="preserve"><value>这是 Windows 服务宿主，直接结束可能导致系统异常。请在“服务”管理里停止对应服务。</value></data>
+  <data name="GuardCritical" xml:space="preserve"><value>这是 Windows 关键系统进程，结束它会导致蓝屏或注销，已禁止。</value></data>
+  <data name="KillSuccess" xml:space="preserve"><value>进程已结束。</value></data>
+  <data name="KillNotFound" xml:space="preserve"><value>进程已经不在了，无需处理。</value></data>
+  <data name="KillMismatch" xml:space="preserve"><value>这个 PID 已经换成了另一个程序，为避免误杀没有执行。</value></data>
+  <data name="KillProtected" xml:space="preserve"><value>这是系统关键进程，已拒绝结束。</value></data>
+  <data name="KillDenied" xml:space="preserve"><value>权限不足，需要管理员权限。</value></data>
+  <data name="KillCancelled" xml:space="preserve"><value>已取消，没有做任何更改。</value></data>
+  <data name="KillFailed" xml:space="preserve"><value>结束失败，进程可能仍在运行。</value></data>
+  <data name="SaveFailedSettings" xml:space="preserve"><value>设置和信任列表</value></data>
+  <data name="SaveFailedKnown" xml:space="preserve"><value>已知端口</value></data>
+  <data name="SaveFailedWatch" xml:space="preserve"><value>关注列表</value></data>
+  <data name="SaveFailedAnd" xml:space="preserve"><value>{0}，以及关注列表</value></data>
+  <data name="SaveFailedBoth" xml:space="preserve"><value>设置、信任列表和已知端口</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>{0}没有保存成功。界面上显示的就是现在生效的，但硬盘里还是上次保存的内容；如果一直存不上，退出后会变回去。正在自动重试。</value></data>
+  <data name="RuleAllPorts" xml:space="preserve"><value>所有端口（不限监听范围）</value></data>
+  <data name="RulePort" xml:space="preserve"><value>{0} {1}（{2}）</value></data>
+  <data name="RuleUnverified" xml:space="preserve"><value>未核实签名</value></data>
+  <data name="RuleByHash" xml:space="preserve"><value>未签名，按文件哈希核对</value></data>
+  <data name="CsvHeader" xml:space="preserve"><value>时间,事件,协议,本地地址,端口,程序,PID,路径,发布者,服务,风险,说明</value></data>
+  <data name="ListComma" xml:space="preserve"><value>、</value></data>
+  <data name="NoteJoin" xml:space="preserve"><value>；</value></data>
+
+  <!-- 主窗口 -->
+  <data name="AppTitle" xml:space="preserve"><value>WinProPort 端口监控</value></data>
+  <data name="AppSubtitle" xml:space="preserve"><value>端口监控</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Maximize" xml:space="preserve"><value>最大化</value></data>
+  <data name="Restore" xml:space="preserve"><value>还原</value></data>
+  <data name="Minimize" xml:space="preserve"><value>最小化</value></data>
+  <data name="NavDash" xml:space="preserve"><value>仪表盘</value></data>
+  <data name="NavTime" xml:space="preserve"><value>时间线</value></data>
+  <data name="NavSet" xml:space="preserve"><value>设置</value></data>
+  <data name="CardListen" xml:space="preserve"><value>监听端口</value></data>
+  <data name="CardConn" xml:space="preserve"><value>活动连接</value></data>
+  <data name="CardNew" xml:space="preserve"><value>新增端口</value></data>
+  <data name="CardRisk" xml:space="preserve"><value>可疑端口</value></data>
+  <data name="CardNewSub" xml:space="preserve"><value>基线之外、尚未确认</value></data>
+  <data name="CardConnSub" xml:space="preserve"><value>另有 {0} 个收尾/握手中</value></data>
+  <data name="CardRiskSub" xml:space="preserve"><value>另有 {0} 个值得留意</value></data>
+  <data name="Lookup" xml:space="preserve"><value>端口占用速查</value></data>
+  <data name="LookupHint" xml:space="preserve"><value>输入端口号，例如 8080</value></data>
+  <data name="LookupHintShort" xml:space="preserve"><value>端口号查占用</value></data>
+  <data name="LookupBad" xml:space="preserve"><value>请输入 1–65535 的端口号</value></data>
+  <data name="LookupUsed" xml:space="preserve"><value>端口 {0} 正被 {1} 占用</value></data>
+  <data name="LookupMore" xml:space="preserve"><value>另有 {0} 个使用该端口的连接</value></data>
+  <data name="LookupConns" xml:space="preserve"><value>端口 {0} 没有程序在监听，但有 {1} 个连接正在使用</value></data>
+  <data name="LookupConnsSub" xml:space="preserve"><value>以下是正在使用它的程序</value></data>
+  <data name="LookupFree" xml:space="preserve"><value>端口 {0} 目前空闲</value></data>
+  <data name="LookupFreeSub" xml:space="preserve"><value>没有程序在监听或使用它</value></data>
+  <data name="BtnLocate" xml:space="preserve"><value>定位</value></data>
+  <data name="BtnFolder" xml:space="preserve"><value>打开位置</value></data>
+  <data name="BtnKill" xml:space="preserve"><value>结束进程</value></data>
+  <data name="AckAll" xml:space="preserve"><value>全部标为已知</value></data>
+  <data name="AckAllTip" xml:space="preserve"><value>确认当前所有新增端口，之后不再算新增</value></data>
+  <data name="SearchHint" xml:space="preserve"><value>搜索程序、端口、PID、路径、服务、发布者…</value></data>
+  <data name="Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="ChipListen" xml:space="preserve"><value>监听</value></data>
+  <data name="ChipNew" xml:space="preserve"><value>新增</value></data>
+  <data name="ChipRisk" xml:space="preserve"><value>可疑/留意</value></data>
+  <data name="ChipLan" xml:space="preserve"><value>对局域网开放</value></data>
+  <data name="ChipTrust" xml:space="preserve"><value>已信任</value></data>
+  <data name="ChipConn" xml:space="preserve"><value>连接</value></data>
+  <data name="ChipIn" xml:space="preserve"><value>正在连进来</value></data>
+  <data name="ChipInTip" xml:space="preserve"><value>别的设备连到本机监听端口的 TCP 连接。本机连自己的不算；UDP 看不到对方，不在里面。</value></data>
+  <data name="ChipAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Count" xml:space="preserve"><value>显示 {0} 条</value></data>
+  <data name="PortTable" xml:space="preserve"><value>端口表</value></data>
+  <data name="ColRisk" xml:space="preserve"><value>风险</value></data>
+  <data name="ColPort" xml:space="preserve"><value>端口</value></data>
+  <data name="ColProgram" xml:space="preserve"><value>程序</value></data>
+  <data name="ColProtocol" xml:space="preserve"><value>协议</value></data>
+  <data name="ColLocal" xml:space="preserve"><value>本地地址</value></data>
+  <data name="ColScope" xml:space="preserve"><value>开放范围</value></data>
+  <data name="ColState" xml:space="preserve"><value>状态</value></data>
+  <data name="ColPublisher" xml:space="preserve"><value>发布者</value></data>
+  <data name="ColRemote" xml:space="preserve"><value>远端</value></data>
+  <data name="ColPeer" xml:space="preserve"><value>对方</value></data>
+  <data name="ColFrom" xml:space="preserve"><value>来自</value></data>
+  <data name="ColAge" xml:space="preserve"><value>已连多久</value></data>
+  <data name="ColFirstSeen" xml:space="preserve"><value>首次发现</value></data>
+  <data name="ColPath" xml:space="preserve"><value>完整路径</value></data>
+  <data name="ColTime" xml:space="preserve"><value>时间</value></data>
+  <data name="ColEvent" xml:space="preserve"><value>事件</value></data>
+  <data name="ColNote" xml:space="preserve"><value>说明</value></data>
+  <data name="BadgeNew" xml:space="preserve"><value>新</value></data>
+  <data name="FirstSeenBaseline" xml:space="preserve"><value>{0}（基线）</value></data>
+  <data name="EmptyLoading" xml:space="preserve"><value>正在读取端口…</value></data>
+  <data name="EmptySearch" xml:space="preserve"><value>没有符合搜索条件的端口</value></data>
+  <data name="EmptyNew" xml:space="preserve"><value>没有新增端口</value></data>
+  <data name="EmptyRisk" xml:space="preserve"><value>没有可疑或需要留意的端口</value></data>
+  <data name="EmptyTrust" xml:space="preserve"><value>还没有信任任何端口</value></data>
+  <data name="EmptyIn" xml:space="preserve"><value>没有别的设备连进来（只看 TCP）</value></data>
+  <data name="EmptyAll" xml:space="preserve"><value>没有数据</value></data>
+  <data name="DetailUses" xml:space="preserve"><value> 占用 </value></data>
+  <data name="DetailPath" xml:space="preserve"><value>路径  </value></data>
+  <data name="DetailParent" xml:space="preserve"><value>父进程  </value></data>
+  <data name="DetailPublisher" xml:space="preserve"><value>发布者  </value></data>
+  <data name="DetailServices" xml:space="preserve"><value>Windows 服务  </value></data>
+  <data name="BtnTrustTip" xml:space="preserve"><value>不再为该程序的这个端口弹通知；程序文件被替换，或监听范围变大（例如从仅本机变成对局域网开放）后自动失效</value></data>
+  <data name="BtnTrust" xml:space="preserve"><value>信任此端口</value></data>
+  <data name="BtnUntrust" xml:space="preserve"><value>取消信任</value></data>
+  <data name="BtnAck" xml:space="preserve"><value>标为已知</value></data>
+  <data name="BtnCopy" xml:space="preserve"><value>复制详情</value></data>
+  <data name="BtnBlock" xml:space="preserve"><value>封锁端口</value></data>
+  <data name="BtnUnblock" xml:space="preserve"><value>解封端口</value></data>
+  <data name="BtnBlockTip" xml:space="preserve"><value>用 Windows 防火墙阻止外部设备访问该端口（需要管理员确认）</value></data>
+  <data name="KillTip" xml:space="preserve"><value>强制结束这个程序（会二次确认）</value></data>
+  <data name="ServicesShared" xml:space="preserve"><value>{0}（同一进程承载多个服务，无法再细分到哪一个）</value></data>
+  <data name="ServicePrefix" xml:space="preserve"><value>服务：{0}</value></data>
+  <data name="RiskFullTrusted" xml:space="preserve"><value>已信任（规则判断：{0}）</value></data>
+  <data name="RiskFull" xml:space="preserve"><value>风险等级：{0}</value></data>
+  <data name="CopyProgram" xml:space="preserve"><value>程序：{0}（PID {1}）</value></data>
+  <data name="CopyPath" xml:space="preserve"><value>路径：{0}</value></data>
+  <data name="CopyParent" xml:space="preserve"><value>父进程：{0}</value></data>
+  <data name="CopyServices" xml:space="preserve"><value>服务：{0}</value></data>
+  <data name="CopyNoServices" xml:space="preserve"><value>服务：无</value></data>
+  <data name="CopyPublisher" xml:space="preserve"><value>发布者：{0}</value></data>
+  <data name="CopyPort" xml:space="preserve"><value>端口：{0} {1} 端口 {2}（{3}，{4}）</value></data>
+  <data name="CopyRemote" xml:space="preserve"><value>远端：{0}</value></data>
+  <data name="CopyFirstSeen" xml:space="preserve"><value>首次发现：{0}</value></data>
+  <data name="Radar" xml:space="preserve"><value>端口雷达</value></data>
+  <data name="RadarSum" xml:space="preserve"><value>本机 {0} · 局域网 {1}</value></data>
+  <data name="RadarRings" xml:space="preserve"><value>内圈本机 外圈局域网</value></data>
+  <data name="RadarCenter" xml:space="preserve"><value>本机</value></data>
+  <data name="RadarTip" xml:space="preserve"><value>点击定位到表格</value></data>
+  <data name="Recent" xml:space="preserve"><value>最近事件</value></data>
+  <data name="RecentNone" xml:space="preserve"><value>暂时没有端口变化</value></data>
+  <data name="StatusOk" xml:space="preserve"><value>实时监控中 · 每 {0} 秒扫描 · 基线记录于 {1} · 数据只保存在本机</value></data>
+  <data name="StatusBad" xml:space="preserve"><value>扫描出错，正在重试：{0}</value></data>
+  <data name="StatusStarting" xml:space="preserve"><value>正在启动…</value></data>
+  <data name="UndoAck" xml:space="preserve"><value>撤销“全部标为已知”</value></data>
+  <data name="UndoAckTip" xml:space="preserve"><value>把那一次标记的端口恢复成“新增”，不影响之后的其他操作。只能撤销最近一次，退出程序后不能再撤销。</value></data>
+
+  <!-- 时间线 -->
+  <data name="Export" xml:space="preserve"><value>导出 CSV</value></data>
+  <data name="ExportTip" xml:space="preserve"><value>导出当前时间范围和搜索条件下的事件</value></data>
+  <data name="TimeSearchHint" xml:space="preserve"><value>搜索程序、端口、路径…</value></data>
+  <data name="PrevDay" xml:space="preserve"><value>前一天</value></data>
+  <data name="NextDay" xml:space="preserve"><value>后一天</value></data>
+  <data name="Today" xml:space="preserve"><value>今天</value></data>
+  <data name="LastNight" xml:space="preserve"><value>昨晚</value></data>
+  <data name="LastNightTip" xml:space="preserve"><value>昨天 18:00 到今天 08:00</value></data>
+  <data name="BarsOpened" xml:space="preserve"><value>打开   </value></data>
+  <data name="BarsClosed" xml:space="preserve"><value>关闭   </value></data>
+  <data name="BarsHint" xml:space="preserve"><value>含可疑端口   点击某一小时只看该时段</value></data>
+  <data name="HistoryTable" xml:space="preserve"><value>历史事件</value></data>
+  <data name="TimeEmpty" xml:space="preserve"><value>这段时间没有端口事件</value></data>
+  <data name="DayFormat" xml:space="preserve"><value>yyyy年M月d日 dddd</value></data>
+  <data name="HourFormat" xml:space="preserve"><value>M月d日 HH</value></data>
+  <data name="HourRange" xml:space="preserve"><value>{0}:00 – {1}:00</value></data>
+  <data name="HourOnly" xml:space="preserve"><value>只看 {0}:00–{1}:00 · {2} 条</value></data>
+  <data name="HourAll" xml:space="preserve"><value>{0} 条</value></data>
+  <data name="HourTick" xml:space="preserve"><value>{0}时</value></data>
+  <data name="BarTip" xml:space="preserve"><value>{0}:00 起一小时
+打开 {1} 次，其中可疑 {2} 次
+关闭 {3} 次</value></data>
+  <data name="EventAction" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="EventVerified" xml:space="preserve"><value>{0} 核实为{1} · {2}</value></data>
+  <data name="EventPlain" xml:space="preserve"><value>{0} {1} · {2}</value></data>
+  <data name="EventTip" xml:space="preserve"><value>{0} {1}
+程序：{2}（PID {3}）
+路径：{4}
+风险：{5}</value></data>
+  <data name="CsvFilter" xml:space="preserve"><value>CSV 文件</value></data>
+  <data name="CsvName" xml:space="preserve"><value>WinProPort-历史-{0}.csv</value></data>
+
+  <!-- 谁正在连进来 -->
+  <data name="PeerLan" xml:space="preserve"><value>同一局域网</value></data>
+  <data name="PeerVpn" xml:space="preserve"><value>VPN/共享地址</value></data>
+  <data name="PeerInternet" xml:space="preserve"><value>互联网</value></data>
+  <data name="PeerUncertain" xml:space="preserve"><value>不确定</value></data>
+  <data name="SpanSeconds" xml:space="preserve"><value>{0} 秒</value></data>
+  <data name="DetailIn" xml:space="preserve"><value>正在连进来  </value></data>
+  <data name="InNone" xml:space="preserve"><value>没有别的设备连到这里。</value></data>
+  <data name="InUdp" xml:space="preserve"><value>UDP 没有连接，看不到有谁在用这个端口。</value></data>
+  <data name="InCount" xml:space="preserve"><value>{0} 个连接，时长从 WinProPort 看到时算起：</value></data>
+  <data name="InPeer" xml:space="preserve"><value>{0} · {1} · {2}</value></data>
+  <data name="InMore" xml:space="preserve"><value>另有 {0} 个，见上面的“正在连进来”。</value></data>
+  <data name="InOne" xml:space="preserve"><value>对方来自{0}，已连 {1}（从 WinProPort 看到时算起）。</value></data>
+  <data name="InListenerClosed" xml:space="preserve"><value>监听已经关闭，这条连接还在。</value></data>
+  <data name="InUnsureOther" xml:space="preserve"><value>不确定是谁发起的：程序不同，或对方用的是固定服务端口。已看到 {0}。</value></data>
+  <data name="InUnsureNoListener" xml:space="preserve"><value>不确定是谁发起的：没看到对应的监听，可能在看到之前就关了。已看到 {0}。</value></data>
+
+  <!-- 离开期间摘要 -->
+  <data name="AwayTitle" xml:space="preserve"><value>离开了 {0}。</value></data>
+  <data name="AwayOpened" xml:space="preserve"><value>新开了 {0} 个端口，其中可疑 {1} 个、留意 {2} 个。</value></data>
+  <data name="AwayNone" xml:space="preserve"><value>没有新开的端口。</value></data>
+  <data name="AwayNoneSeen" xml:space="preserve"><value>有记录的时间里没有新开的端口。</value></data>
+  <data name="AwayGap" xml:space="preserve"><value>{0} 到 {1} 没有记录（程序没在运行，或电脑在睡眠）。</value></data>
+  <data name="AwayGaps" xml:space="preserve"><value>有 {0} 段共 {1}没有记录（程序没在运行，或电脑在睡眠）。</value></data>
+  <data name="SpanMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="SpanHours" xml:space="preserve"><value>{0} 小时 {1} 分钟</value></data>
+  <data name="SpanDays" xml:space="preserve"><value>{0} 天 {1} 小时</value></data>
+  <data name="AwayWatched" xml:space="preserve"><value>关注的端口有 {0} 个变化：{1}{2}。</value></data>
+  <data name="AwayWatchedMore" xml:space="preserve"><value>等</value></data>
+  <data name="AwayListJoin" xml:space="preserve"><value>、</value></data>
+  <data name="AwayView" xml:space="preserve"><value>查看时间线</value></data>
+  <data name="AwayClose" xml:space="preserve"><value>关闭这条摘要</value></data>
+  <data name="AwayTip" xml:space="preserve"><value>{0} 到 {1}。点一下在时间线里看这段时间。
+数的是没标为已知、也没被信任的端口；浏览器等的临时 UDP 端口没到“留意”的不算。</value></data>
+
+  <!-- 设置 -->
+  <data name="SetMonitor" xml:space="preserve"><value>监控与通知</value></data>
+  <data name="SetSec1" xml:space="preserve"><value>1 秒</value></data>
+  <data name="SetSec2" xml:space="preserve"><value>2 秒</value></data>
+  <data name="SetSec5" xml:space="preserve"><value>5 秒</value></data>
+  <data name="SetScan" xml:space="preserve"><value>扫描间隔</value></data>
+  <data name="SetScanSub" xml:space="preserve"><value>推荐 1 秒。间隔更长会更晚发现新端口，也更容易漏掉短命端口。</value></data>
+  <data name="SetNotify" xml:space="preserve"><value>新端口弹 Windows 通知</value></data>
+  <data name="SetNotifySub" xml:space="preserve"><value>关闭后仍会高亮并写入历史</value></data>
+  <data name="SetNotable" xml:space="preserve"><value>“留意”以上</value></data>
+  <data name="SetAll" xml:space="preserve"><value>全部新端口</value></data>
+  <data name="SetWhich" xml:space="preserve"><value>哪些新端口弹通知</value></data>
+  <data name="SetWhichSub" xml:space="preserve"><value>没弹通知的仍会高亮并写入历史。程序文件被替换、信任失效、监听范围变大时，不论等级都会弹。</value></data>
+  <data name="SetWindow" xml:space="preserve"><value>窗口与启动</value></data>
+  <data name="SetLanguage" xml:space="preserve"><value>语言 / Language</value></data>
+  <data name="SetLanguageSub" xml:space="preserve"><value>立即生效，不用重启。跟随系统时，中文系统用中文，其他系统用英文。</value></data>
+  <data name="SetLanguageMissing" xml:space="preserve"><value>缺少中文资源文件（zh-Hans 文件夹），目前只能显示英文。</value></data>
+  <data name="SetLangSystem" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="SetTray" xml:space="preserve"><value>关闭按钮缩到托盘</value></data>
+  <data name="SetTraySub" xml:space="preserve"><value>关闭此项后，点关闭会真正退出并停止监控</value></data>
+  <data name="SetDrawing" xml:space="preserve"><value>流畅绘图（使用显卡）</value></data>
+  <data name="SetDrawingSub" xml:space="preserve"><value>改变窗口大小、滚动表格时更少卡顿。主窗口打开时会多用约 100–260 MB 内存。马上生效。</value></data>
+  <data name="DrawingRemote" xml:space="preserve"><value>已打开，但现在没有使用：正在远程桌面中。</value></data>
+  <data name="DrawingNoGpu" xml:space="preserve"><value>已打开，但现在没有使用：没有可用的显卡。下次打开窗口时会再试。</value></data>
+  <data name="DrawingFailed" xml:space="preserve"><value>已打开，但退出程序前不再使用：显卡绘图出过错。</value></data>
+  <data name="SayDrawingFailed" xml:space="preserve"><value>显卡绘图出错，WinProPort 已重新启动并改用软件绘图</value></data>
+  <data name="SetMini" xml:space="preserve"><value>显示迷你悬浮窗</value></data>
+  <data name="SetMiniSub" xml:space="preserve"><value>小窗显示当前状态和最新告警，点击回到主窗口</value></data>
+  <data name="SetAuto" xml:space="preserve"><value>开机自启</value></data>
+  <data name="SetAutoSub" xml:space="preserve"><value>只写当前用户的启动项（HKCU），登录后在托盘运行</value></data>
+  <data name="SetTrusted" xml:space="preserve"><value>已信任的程序</value></data>
+  <data name="SetTrustedNone" xml:space="preserve"><value>还没有信任任何程序。在仪表盘选中一行后点“信任此端口”，或右键选择信任整个程序。</value></data>
+  <data name="SetBlocked" xml:space="preserve"><value>已封锁的端口</value></data>
+  <data name="SetBlockedReading" xml:space="preserve"><value>正在读取…</value></data>
+  <data name="SetBlockedFail" xml:space="preserve"><value>读取防火墙规则失败，暂时无法列出。</value></data>
+  <data name="SetBlockedNone" xml:space="preserve"><value>没有封锁任何端口。在仪表盘选中一行后点“封锁端口”，封锁后会列在这里。</value></data>
+  <data name="BlockedUnused" xml:space="preserve"><value>目前没有程序在用这个端口</value></data>
+  <data name="BlockedUsed" xml:space="preserve"><value>正在使用：{0}</value></data>
+  <data name="UnblockMore" xml:space="preserve"><value>解封…</value></data>
+  <data name="UnblockName" xml:space="preserve"><value>解封 {0}</value></data>
+  <data name="SetData" xml:space="preserve"><value>数据</value></data>
+  <data name="SetDataText" xml:space="preserve"><value>所有数据只保存在本机：{0}
+历史最多保留约 10 万条（40 MB），超出后自动丢弃最旧的部分。历史只记录监听端口的打开和关闭，不记录每条网络连接，也不记录系统服务频繁更换的临时 UDP 端口。</value></data>
+  <data name="OpenData" xml:space="preserve"><value>打开数据文件夹</value></data>
+  <data name="ExportAll" xml:space="preserve"><value>导出全部历史</value></data>
+  <data name="Rebase" xml:space="preserve"><value>重新记录基线</value></data>
+
+  <!-- 右键菜单 -->
+  <data name="MenuTrustAll" xml:space="preserve"><value>信任该程序的所有端口</value></data>
+  <data name="MenuTrustAllTip" xml:space="preserve"><value>适合浏览器等不断更换端口的程序</value></data>
+  <data name="MenuWatchPort" xml:space="preserve"><value>关注端口 {0}</value></data>
+  <data name="MenuUnwatchPort" xml:space="preserve"><value>取消关注端口 {0}</value></data>
+  <data name="MenuWatchProgram" xml:space="preserve"><value>关注程序 {0}</value></data>
+  <data name="MenuUnwatchProgram" xml:space="preserve"><value>取消关注程序 {0}</value></data>
+  <data name="MenuWatchTip" xml:space="preserve"><value>打开、关闭或换了程序时通知你，不受“通知哪些端口”影响；在设置里查看和管理</value></data>
+  <data name="MenuFolder" xml:space="preserve"><value>打开文件位置</value></data>
+  <data name="MenuMore" xml:space="preserve"><value>{0}…</value></data>
+
+  <!-- 操作结果 -->
+  <data name="SayClosedPort" xml:space="preserve"><value>这个端口已经关闭，可以在时间线里查看记录</value></data>
+  <data name="SayCopied" xml:space="preserve"><value>已复制详情</value></data>
+  <data name="SayClipboard" xml:space="preserve"><value>剪贴板正被其他程序占用，请重试</value></data>
+  <data name="SayAcked" xml:space="preserve"><value>已把端口 {0} 标为已知</value></data>
+  <data name="SayUntrusted" xml:space="preserve"><value>已取消对 {0} 的信任</value></data>
+  <data name="SayWatched" xml:space="preserve"><value>已关注 {0}，有变化会通知你</value></data>
+  <data name="SayUnwatched" xml:space="preserve"><value>已取消关注 {0}</value></data>
+  <data name="SayWatchFull" xml:space="preserve"><value>关注列表最多 {0} 项，请先在设置里删掉一些</value></data>
+  <data name="SayCantTrust" xml:space="preserve"><value>无法核实这个程序的身份，不能信任</value></data>
+  <data name="SayTrustPending" xml:space="preserve"><value>签名还在检查，请稍后再试</value></data>
+  <data name="SayTrustedAll" xml:space="preserve"><value>已信任 {0} 的所有端口</value></data>
+  <data name="SayTrusted" xml:space="preserve"><value>已信任 {0} 的端口 {1}（{2}）</value></data>
+  <data name="SayNotSaved" xml:space="preserve"><value>{0}，但没有保存成功，退出后可能失效</value></data>
+  <data name="SayKill" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="SayBlocked" xml:space="preserve"><value>已封锁 {0}</value></data>
+  <data name="SayUnblocked" xml:space="preserve"><value>已解封 {0}</value></data>
+  <data name="SayCancelled" xml:space="preserve"><value>已取消，没有做任何更改</value></data>
+  <data name="SayBlockUnknown" xml:space="preserve"><value>封锁结果未知：读不到防火墙规则</value></data>
+  <data name="SayUnblockUnknown" xml:space="preserve"><value>解封结果未知：读不到防火墙规则</value></data>
+  <data name="SayBlockFailed" xml:space="preserve"><value>封锁失败（netsh 返回 {0}），防火墙规则没有变化</value></data>
+  <data name="SayUnblockFailed" xml:space="preserve"><value>解封失败（netsh 返回 {0}），防火墙规则没有变化</value></data>
+  <data name="SayNoNew" xml:space="preserve"><value>现在没有新增端口</value></data>
+  <data name="SayAckedAll" xml:space="preserve"><value>已把 {0} 个端口标为已知</value></data>
+  <data name="SayAckedNone" xml:space="preserve"><value>没有标记任何端口</value></data>
+  <data name="SaySkipped" xml:space="preserve"><value>；{0} 个在你确认期间有变化，没有处理</value></data>
+  <data name="SayUndone" xml:space="preserve"><value>已撤销：{0} 个端口恢复成标记前的状态</value></data>
+  <data name="SayUndoKept" xml:space="preserve"><value>；{0} 个之后又有别的操作，保持现状</value></data>
+  <data name="SayExported" xml:space="preserve"><value>已导出 {0} 条到 {1}</value></data>
+  <data name="SayExportFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
+  <data name="SayAutoFailed" xml:space="preserve"><value>修改启动项失败：{0}</value></data>
+  <data name="SayFileGone" xml:space="preserve"><value>文件已不在原位置：{0}</value></data>
+  <data name="SayOpenFailed" xml:space="preserve"><value>打开失败：{0}</value></data>
+  <data name="SaySavedNow" xml:space="preserve"><value>刚才没保存成功的内容，现在已经保存</value></data>
+
+  <!-- 对话框 -->
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="AskTrust" xml:space="preserve"><value>信任 {0}？</value></data>
+  <data name="AskTrustBody" xml:space="preserve"><value>它目前被标为“可疑”：
+{0}</value></data>
+  <data name="AskTrustImpact" xml:space="preserve"><value>信任后不再为它弹通知，也不再计入可疑数。请确认你认识这个程序。</value></data>
+  <data name="AskTrustYes" xml:space="preserve"><value>仍然信任</value></data>
+  <data name="AskTrustAll" xml:space="preserve"><value>信任 {0} 的所有端口？</value></data>
+  <data name="AskTrustAllImpact" xml:space="preserve"><value>影响：
+• 它现在和以后打开的任何端口都不再弹通知，不限监听范围，包括对局域网开放的端口
+• 程序文件换成别的发布者或内容后，信任自动失效
+• 只想信任眼前这一个端口，请改用“信任此端口”</value></data>
+  <data name="AskTrustAllYes" xml:space="preserve"><value>信任所有端口</value></data>
+  <data name="AskKill" xml:space="preserve"><value>结束 {0}（PID {1}）？</value></data>
+  <data name="AskKillBody" xml:space="preserve"><value>路径：{0}
+父进程：{1}</value></data>
+  <data name="AskKillImpact" xml:space="preserve"><value>影响：
+• 程序会立即关闭，未保存的内容会丢失
+• 它占用的 {0} 个监听端口会一起关闭{1}
+• 部分程序可能会自动重新启动</value></data>
+  <data name="AskKillServices" xml:space="preserve"><value>
+• 会同时停止它承载的服务：{0}</value></data>
+  <data name="AskElevate" xml:space="preserve"><value>需要管理员权限</value></data>
+  <data name="AskElevateBody" xml:space="preserve"><value>{0} 以更高权限运行。继续后 Windows 会弹出用户账户控制 (UAC) 窗口。</value></data>
+  <data name="AskElevateImpact" xml:space="preserve"><value>提权后的助手会重新核对 PID 和进程启动时间，只处理这一个进程，完成后立即退出。</value></data>
+  <data name="AskElevateYes" xml:space="preserve"><value>继续</value></data>
+  <data name="AskUnblock" xml:space="preserve"><value>解封 {0}？</value></data>
+  <data name="AskUnblockBody" xml:space="preserve"><value>将删除 WinProPort 自己创建的防火墙规则：
+{0}</value></data>
+  <data name="AskUnblockImpact" xml:space="preserve"><value>影响：其他设备能否访问该端口，将重新由你原有的防火墙规则决定。Windows 会弹出 UAC 窗口。</value></data>
+  <data name="AskUnblockYes" xml:space="preserve"><value>解封</value></data>
+  <data name="AskBlock" xml:space="preserve"><value>封锁 {0}？</value></data>
+  <data name="AskBlockBody" xml:space="preserve"><value>将添加一条入站阻止规则：
+{0}</value></data>
+  <data name="AskBlockImpact" xml:space="preserve"><value>影响：
+• 其他设备无法再连接这个端口，对所有程序生效
+• 本机自己访问（127.0.0.1）不受影响，程序也不会被关闭
+• Windows 会弹出 UAC 窗口；规则会一直保留，之后可随时在“设置 → 已封锁的端口”里解封，程序关掉后也可以</value></data>
+  <data name="AskBlockYes" xml:space="preserve"><value>封锁</value></data>
+  <data name="AskAckAll" xml:space="preserve"><value>把 {0} 个新增端口全部标为已知？</value></data>
+  <data name="AskAckAllNone" xml:space="preserve"><value>其中没有“留意”以上的。</value></data>
+  <data name="AskAckAllSome" xml:space="preserve"><value>其中 {0} 个是“留意”以上（可疑 {1} 个，留意 {2} 个），请先确认你认识它们。</value></data>
+  <data name="AskAckAllChecking" xml:space="preserve"><value>
+有 {0} 个的签名还在检查，等级可能会升高。</value></data>
+  <data name="AskAckAllImpact" xml:space="preserve"><value>影响：
+• 这些端口不再算“新增”，以后同一程序再打开它们也不弹通知，除非程序文件变了
+• 风险等级不变，可疑的仍会标出来
+• 执行后可以在窗口底部撤销</value></data>
+  <data name="AskAckAllYes" xml:space="preserve"><value>全部标为已知</value></data>
+  <data name="AskRebase" xml:space="preserve"><value>重新记录基线？</value></data>
+  <data name="AskRebaseBody" xml:space="preserve"><value>把当前打开的所有监听端口都当作“已知”。</value></data>
+  <data name="AskRebaseImpact" xml:space="preserve"><value>影响：现有的“新增”标记会清空。可疑和高风险项仍会照常标出，不会因为进了基线就当作安全。</value></data>
+  <data name="AskRebaseYes" xml:space="preserve"><value>重新记录</value></data>
+  <data name="AskClose" xml:space="preserve"><value>缩到系统托盘继续监控？</value></data>
+  <data name="AskCloseBody" xml:space="preserve"><value>关闭窗口后，WinProPort 会留在任务栏右下角的托盘里，有值得留意的新端口时仍会提醒你。</value></data>
+  <data name="AskCloseImpact" xml:space="preserve"><value>要真正退出：右键托盘图标 → 退出。
+这个行为可以在“设置”里修改。选了“缩到托盘”或“直接退出”后，此提示不再出现。</value></data>
+  <data name="AskCloseTray" xml:space="preserve"><value>缩到托盘</value></data>
+  <data name="AskCloseQuit" xml:space="preserve"><value>直接退出</value></data>
+
+  <!-- 悬浮窗 -->
+  <data name="MiniTitle" xml:space="preserve"><value>WinProPort 悬浮窗</value></data>
+  <data name="MiniTip" xml:space="preserve"><value>点击打开主窗口，拖动可移动</value></data>
+  <data name="MiniHide" xml:space="preserve"><value>隐藏悬浮窗</value></data>
+  <data name="MiniPin" xml:space="preserve"><value>置顶</value></data>
+  <data name="MiniPinned" xml:space="preserve"><value>已置顶，点击取消</value></data>
+  <data name="MiniUnpinned" xml:space="preserve"><value>点击置顶</value></data>
+  <data name="MiniStarting" xml:space="preserve"><value>监控中</value></data>
+  <data name="MiniNoNew" xml:space="preserve"><value>暂无新端口</value></data>
+  <data name="MiniError" xml:space="preserve"><value>扫描出错</value></data>
+  <data name="MiniStatus" xml:space="preserve"><value>监听 {0} · 新增 {1} · 可疑 {2}</value></data>
+  <data name="MiniNone" xml:space="preserve"><value>本次运行还没有新端口</value></data>
+  <data name="MiniConns" xml:space="preserve"><value>活动连接 {0} 个</value></data>
+  <data name="MiniKnown" xml:space="preserve"><value>已知</value></data>
+  <data name="MiniClosed" xml:space="preserve"><value>{0}（已关闭）</value></data>
+  <data name="MiniOpened" xml:space="preserve"><value>{0} 打开 · {1} · {2}</value></data>
+
+  <!-- 托盘和通知 -->
+  <data name="TrayTip" xml:space="preserve"><value>WinProPort 端口监控
+监听 {0} · 连接 {1}
+新增 {2}（留意 {3}）· 可疑 {4}</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>打开主窗口</value></data>
+  <data name="TrayMiniHide" xml:space="preserve"><value>隐藏悬浮窗</value></data>
+  <data name="TrayMiniShow" xml:space="preserve"><value>显示悬浮窗</value></data>
+  <data name="TrayMute" xml:space="preserve"><value>关闭通知</value></data>
+  <data name="TrayUnmute" xml:space="preserve"><value>开启通知</value></data>
+  <data name="TrayQuit" xml:space="preserve"><value>退出（停止监控）</value></data>
+  <data name="ToastNew" xml:space="preserve"><value>新端口 {0} {1}</value></data>
+  <data name="ToastProgram" xml:space="preserve"><value>程序：{0}</value></data>
+  <data name="ToastService" xml:space="preserve"><value>（{0}）</value></data>
+  <data name="ToastCorrected" xml:space="preserve"><value>更正：{0} · {1}</value></data>
+  <data name="ToastCorrectedMany" xml:space="preserve"><value>更正：{0} 个新端口需要留意</value></data>
+  <data name="ToastSigDone" xml:space="preserve"><value>签名检查完成。{0}</value></data>
+  <data name="ToastMergedOne" xml:space="preserve"><value>新端口 {0} · {1}</value></data>
+  <data name="ToastMerged" xml:space="preserve"><value>又有 {0} 个新监听端口</value></data>
+  <data name="ToastNamesMore" xml:space="preserve"><value>{0} 等 {1} 个</value></data>
+  <data name="ToastHintTitle" xml:space="preserve"><value>WinProPort 仍在监控</value></data>
+  <data name="ToastHint" xml:space="preserve"><value>点托盘图标可重新打开；右键托盘图标可真正退出。</value></data>
+  <data name="ToastSettings" xml:space="preserve"><value>WinProPort 设置已恢复</value></data>
+  <data name="SettingsReset" xml:space="preserve"><value>设置文件已损坏，已恢复默认设置（原文件保留为 settings.json.corrupt）</value></data>
+  <data name="SettingsRestored" xml:space="preserve"><value>设置文件已损坏，已从备份恢复</value></data>
+  <data name="ToastDrawing" xml:space="preserve"><value>WinProPort 的窗口画不出来了</value></data>
+  <data name="ToastDrawingText" xml:space="preserve"><value>绘图出错，监控仍在运行。请右键托盘图标，选“退出（停止监控）”，然后重新打开 WinProPort。</value></data>
+  <data name="ToastNotSaved" xml:space="preserve"><value>WinProPort 没有保存成功</value></data>
+
+  <!-- 关注列表 -->
+  <data name="SetWatched" xml:space="preserve"><value>关注列表</value></data>
+  <data name="SetWatchedSub" xml:space="preserve"><value>关注的端口或程序打开、关闭、换了程序时通知你；端口不见后约 5 秒会再看一次，仍不在才算关闭，服务重启不会误报。在端口表里点右键加入。</value></data>
+  <data name="Unwatch" xml:space="preserve"><value>取消关注</value></data>
+  <data name="UnwatchName" xml:space="preserve"><value>取消关注 {0}</value></data>
+  <data name="WatchStatusWait" xml:space="preserve"><value>正在读取端口…</value></data>
+  <data name="WatchStatusOpen" xml:space="preserve"><value>开着：{0}</value></data>
+  <data name="WatchStatusPending" xml:space="preserve"><value>刚刚不见了，正在确认是不是关闭：{0}</value></data>
+  <data name="WatchStatusClosedWas" xml:space="preserve"><value>没开（上次是 {0}）</value></data>
+  <data name="WatchStatusClosed" xml:space="preserve"><value>没开</value></data>
+  <data name="WatchStatusNoPorts" xml:space="preserve"><value>现在没有开端口</value></data>
+  <data name="WatchStatusPorts" xml:space="preserve"><value>开着 {1} 个端口：{0}</value></data>
+  <data name="WatchTitle" xml:space="preserve"><value>关注的 {0}</value></data>
+  <data name="WatchOpened" xml:space="preserve"><value>{0} 打开了</value></data>
+  <data name="WatchClosed" xml:space="preserve"><value>{0} 关闭了</value></data>
+  <data name="WatchChanged" xml:space="preserve"><value>{0} 换了程序</value></data>
+  <data name="WatchLeft" xml:space="preserve"><value>{0} 不再使用 {1}</value></data>
+  <data name="WatchAdded" xml:space="preserve"><value>{0} 多了一个程序</value></data>
+  <data name="WatchDetailChanged" xml:space="preserve"><value>原来是 {0}，现在是 {1}</value></data>
+  <data name="WatchDetailMoved" xml:space="preserve"><value>程序名没变（{0}），但文件位置和原来不同</value></data>
+  <data name="WatchDetailLeft" xml:space="preserve"><value>端口还开着，现在是 {0} 在用</value></data>
+  <data name="WatchDetailLeftUnknown" xml:space="preserve"><value>端口还开着，读不到是哪个程序在用</value></data>
+  <data name="WatchDetailAdded" xml:space="preserve"><value>原来只有 {0}，现在 {1} 也在用</value></data>
+  <data name="WatchDetailOpenedOther" xml:space="preserve"><value>现在是 {0}，上次是 {1}</value></data>
+  <data name="WatchAlso" xml:space="preserve"><value>在你的关注列表里。</value></data>
+  <data name="WatchAlsoWas" xml:space="preserve"><value>在你的关注列表里，原来的程序是 {0}。</value></data>
+  <data name="WatchAlsoLeft" xml:space="preserve"><value>你关注的 {0} 不再使用这个端口。</value></data>
+  <data name="WatchLast" xml:space="preserve"><value>变化太频繁，接下来 10 分钟内不再单独提醒它。</value></data>
+  <data name="WatchMerged" xml:space="preserve"><value>关注的端口有 {0} 个变化</value></data>
+  <data name="WatchMergedLine" xml:space="preserve"><value>关注的端口：{0}</value></data>
+  <data name="ToastWatch" xml:space="preserve"><value>WinProPort 关注列表</value></data>
+  <data name="WatchReset" xml:space="preserve"><value>关注列表文件已损坏，现在是空的（原文件保留为 watch.json.corrupt）</value></data>
+  <data name="WatchRestored" xml:space="preserve"><value>关注列表文件已损坏，已从备份恢复</value></data>
+
+  <!-- 快捷键查端口 -->
+  <data name="SetHotkey" xml:space="preserve"><value>快捷键查端口</value></data>
+  <data name="SetHotkeySub" xml:space="preserve"><value>在任何程序里按下，弹出小窗口查端口被谁占用</value></data>
+  <data name="HotkeyIdle" xml:space="preserve"><value>点右边的框可以换一个组合。独占全屏的游戏运行时不弹出。</value></data>
+  <data name="HotkeyCapture" xml:space="preserve"><value>现在按下新的组合，例如 Ctrl+Alt+P。</value></data>
+  <data name="HotkeyPress" xml:space="preserve"><value>按下组合键</value></data>
+  <data name="HotkeyBoxName" xml:space="preserve"><value>快捷键组合</value></data>
+  <data name="HotkeyInvalid" xml:space="preserve"><value>要用 Ctrl、Alt、Shift 中的至少两个，加一个字母、数字或功能键（F12 不行）。没有更换。</value></data>
+  <data name="HotkeyTaken" xml:space="preserve"><value>{0} 已被其他程序占用，没有生效。</value></data>
+  <data name="HotkeyFailed" xml:space="preserve"><value>{0} 登记失败（错误 {1}），没有生效。</value></data>
+  <data name="HotkeyKept" xml:space="preserve"><value>仍然使用 {0}。</value></data>
+  <data name="HotkeyRetry" xml:space="preserve"><value>可以在设置里换一个组合，或关掉占用它的程序后重新打开开关；下次启动也会再试。</value></data>
+  <data name="ToastHotkey" xml:space="preserve"><value>WinProPort 快捷键没有生效</value></data>
+  <data name="SayHotkey" xml:space="preserve"><value>快捷键已改为 {0}</value></data>
+  <data name="QuickTitle" xml:space="preserve"><value>WinProPort 查端口</value></data>
+  <data name="QuickEsc" xml:space="preserve"><value>Esc 关闭</value></data>
+  <data name="QuickGo" xml:space="preserve"><value>在主窗口里查看</value></data>
+  <data name="QuickGoHint" xml:space="preserve"><value>按 Enter 或点一下，在主窗口里查看</value></data>
+</root>

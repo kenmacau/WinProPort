@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace WinProPort.Core;
 
 public sealed class AppSettings
@@ -8,6 +10,13 @@ public sealed class AppSettings
     public bool Notifications { get; set; } = true;
     /// <summary>通知门槛：false 只弹“留意”以上（默认，旧设置文件没有这个字段时也是如此），true 弹全部新端口。</summary>
     public bool NotifyAllPorts { get; set; }
+    /// <summary>界面语言：zh、en，空表示跟随系统。用文字而不用枚举：不认识的值只当作跟随系统，不会让整个文件读不出来。</summary>
+    public string? Language { get; set; }
+    /// <summary>快捷键查端口。默认关闭；旧设置文件没有这两个字段。</summary>
+    public bool HotkeyOn { get; set; }
+    public string Hotkey { get; set; } = HotkeyCombo.Default;
+    /// <summary>主窗口用显卡绘图，默认打开；旧设置文件没有这个字段。</summary>
+    public bool SmoothDrawing { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
     public bool TrayHintShown { get; set; }
     public bool MiniVisible { get; set; }
@@ -26,6 +35,8 @@ public sealed class AppSettings
     /// <summary>文件能解析但数值离谱时（手工改坏等）拉回合理范围。</summary>
     public AppSettings Normalize()
     {
+        Language = LanguageRule.Normalize(Language);
+        Hotkey = (HotkeyCombo.Parse(Hotkey) ?? HotkeyCombo.Parse(HotkeyCombo.Default))!.Value.ToString();
         if (ScanSeconds is not (1 or 2 or 5)) ScanSeconds = 1;
         static double Clamp(double v, double min, double max, double def) => double.IsFinite(v) ? Math.Clamp(v, min, max) : def;
         WindowWidth = Clamp(WindowWidth, MinWidth, 10000, 1320);
@@ -82,6 +93,11 @@ public sealed record TrustRule
         return sig.State is SignatureState.AccessDenied or SignatureState.NotApplicable or SignatureState.FileMissing;
     }
 
-    public string Describe => (Port == 0 ? "所有端口（不限监听范围）" : $"{(Proto == Proto.Tcp ? "TCP" : "UDP")} {Port}（{(IsWider(BindScope.SpecificAddress) ? "仅本机" : IsWider(BindScope.AllInterfaces) ? "指定网卡" : "所有网卡")}）")
-        + " · " + (Publisher ?? (Sha256 is null ? "未核实签名" : "未签名，按文件哈希核对"));
+    [JsonIgnore] public string Describe => DescribeMsg.Text;
+    /// <summary>设置文件里一直有这一项（只写不读），始终写中文，换语言时文件内容不变。</summary>
+    [JsonPropertyName("Describe")] public string StoredDescribe => DescribeMsg.Zh;
+
+    private Msg DescribeMsg => Msg.Join(Port == 0 ? new("RuleAllPorts") : new("RulePort", Proto == Proto.Tcp ? "TCP" : "UDP", Port,
+            AddressText.ScopeMsg(IsWider(BindScope.SpecificAddress) ? BindScope.Loopback : IsWider(BindScope.AllInterfaces) ? BindScope.SpecificAddress : BindScope.AllInterfaces)),
+        Msg.Raw(" · "), Publisher is { } p ? Msg.Raw(p) : new(Sha256 is null ? "RuleUnverified" : "RuleByHash"));
 }

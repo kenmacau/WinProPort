@@ -1,8 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- 滚动条的测试要用到真正的界面样式 -->
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
+    <!-- WPF 项目默认去掉这一项 -->
+    <Using Include="System.IO" />
+    <ProjectReference Include="..\..\src\WinProPort\WinProPort.csproj" />
     <ProjectReference Include="..\..\src\WinProPort.Core\WinProPort.Core.csproj" />
   </ItemGroup>
 </Project>

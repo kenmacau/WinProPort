@@ -24,14 +24,12 @@ public static class ProcessKiller
     /// </summary>
     public static string? ProtectedReason(uint pid, string name, string? path)
     {
-        if (pid is 0 or 4) return "这是 Windows 内核，不能结束。";
-        if (pid == Environment.ProcessId) return "这是 WinProPort 自己，请用托盘菜单退出。";
-        if (SecurityNames.Contains(name)) return "这是 Windows 安全组件，结束它会降低系统防护，已禁止。";
+        if (pid is 0 or 4) return L.T("GuardKernel");
+        if (pid == Environment.ProcessId) return L.T("GuardSelf");
+        if (SecurityNames.Contains(name)) return L.T("GuardSecurity");
         if (!CriticalNames.Contains(name)) return null;
         if (path is not null && !RiskEngine.IsInSystemLocation(name, path)) return null;
-        return name.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase)
-            ? "这是 Windows 服务宿主，直接结束可能导致系统异常。请在“服务”管理里停止对应服务。"
-            : "这是 Windows 关键系统进程，结束它会导致蓝屏或注销，已禁止。";
+        return L.T(name.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase) ? "GuardService" : "GuardCritical");
     }
 
     /// <summary>
@@ -61,16 +59,17 @@ public static class ProcessKiller
         return Native.QueryFullProcessImageName(h, 0, buf, ref size) ? new string(buf, 0, (int)size) : null;
     }
 
-    public static string Describe(KillResult r) => r switch
+    public static string Describe(KillResult r) => DescribeMsg(r).Text;
+    public static Msg DescribeMsg(KillResult r) => new(r switch
     {
-        KillResult.Success => "进程已结束。",
-        KillResult.NotFound => "进程已经不在了，无需处理。",
-        KillResult.IdentityMismatch => "这个 PID 已经换成了另一个程序，为避免误杀没有执行。",
-        KillResult.Protected => "这是系统关键进程，已拒绝结束。",
-        KillResult.AccessDenied => "权限不足，需要管理员权限。",
-        KillResult.Cancelled => "已取消，没有做任何更改。",
-        _ => "结束失败，进程可能仍在运行。",
-    };
+        KillResult.Success => "KillSuccess",
+        KillResult.NotFound => "KillNotFound",
+        KillResult.IdentityMismatch => "KillMismatch",
+        KillResult.Protected => "KillProtected",
+        KillResult.AccessDenied => "KillDenied",
+        KillResult.Cancelled => "KillCancelled",
+        _ => "KillFailed",
+    });
 
     public static string[] ElevatedArgs(ProcessIdentity id) => ["--elevated-kill", id.Pid.ToString(), id.StartTime.ToString()];
 }

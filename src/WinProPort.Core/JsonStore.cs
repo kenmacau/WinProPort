@@ -94,11 +94,11 @@ public sealed class JsonStore<T>(string path) where T : class, new()
 /// <summary>保存失败时给用户看的说明。界面显示的和现在生效的始终是内存里的值，磁盘上是上次成功保存的值。</summary>
 public static class SaveNotice
 {
-    public static string? Text(bool settingsFailed, bool knownFailed)
+    public static string? Text(bool settingsFailed, bool knownFailed, bool watchFailed = false)
     {
-        if (!settingsFailed && !knownFailed) return null;
-        string what = settingsFailed && knownFailed ? "设置、信任列表和已知端口" : settingsFailed ? "设置和信任列表" : "已知端口";
-        return $"{what}没有保存成功。界面上显示的就是现在生效的，但硬盘里还是上次保存的内容；如果一直存不上，退出后会变回去。正在自动重试。";
+        if (!settingsFailed && !knownFailed) return watchFailed ? L.T("SaveFailed", new Msg("SaveFailedWatch")) : null;
+        var what = new Msg(settingsFailed && knownFailed ? "SaveFailedBoth" : settingsFailed ? "SaveFailedSettings" : "SaveFailedKnown");
+        return L.T("SaveFailed", watchFailed ? new("SaveFailedAnd", what) : what);
     }
 }
 

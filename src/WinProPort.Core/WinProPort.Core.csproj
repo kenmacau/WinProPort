@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- 同主程序：发布版不带调试信息 -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WinProPort.Tests" />
   </ItemGroup>

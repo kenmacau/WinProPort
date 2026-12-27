@@ -7,8 +7,10 @@ using WinProPort.Core;
 namespace WinProPort.Tests;
 
 /// <summary>
-/// 第 1 轮审查发现的问题。只使用 7a83e6f 就有的接口，因此同一份文件可以放到旧代码上运行，确认那里会失败。
-/// 被监控的程序是测试程序自己的副本（未签名），只监听 127.0.0.1。
+/// 第 1 轮审查发现的问题。
+/// 被监控的程序是测试程序自己的副本（未签名）。副本只运行、不监听：端口由测试进程自己在 127.0.0.1 上真的打开，
+/// 读到真实端口表后，再把这个端口的进程编号换成副本的。这样电脑上正在用的 WinProPort 只看到有微软签名的 dotnet.exe，
+/// 不会为每次测试里的新副本弹一次“留意”通知。
 /// </summary>
 public static class RegressionTests
 {
@@ -21,6 +23,9 @@ public static class RegressionTests
         public readonly ConcurrentQueue<AlertInfo> Alerts = [];
         public readonly HistoryStore History;
         private readonly List<Process> _children = [];
+        private readonly PortTable _table = new();
+        private TcpListener? _listener;
+        private volatile int _owner;
 
         public Sandbox()
         {
@@ -45,20 +50,31 @@ public static class RegressionTests
 
         public Process Listen(int seconds)
         {
-            var p = Process.Start(new ProcessStartInfo(Exe, ["--listen", Port.ToString(), seconds.ToString()]) { UseShellExecute = false, CreateNoWindow = true })!;
+            var p = Process.Start(new ProcessStartInfo(Exe, ["--sleep", seconds.ToString()]) { UseShellExecute = false, CreateNoWindow = true })!;
             _children.Add(p);
-            Assert.True(Wait(() => System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == Port), 8000), "测试进程应已开始监听");
+            _owner = p.Id;
+            _listener = new(IPAddress.Loopback, Port);
+            _listener.Start();
+            Assert.True(Wait(() => System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(e => e.Port == Port), 8000), "端口应已打开");
             return p;
         }
 
-        public void Stop(Process p) { p.Kill(); p.WaitForExit(); }
+        /// <summary>和真的程序退出一样：端口和进程一起消失。</summary>
+        public void Stop(Process p) { _listener?.Stop(); p.Kill(); p.WaitForExit(); }
+
+        private void Read(List<RawRow> rows)
+        {
+            _table.Read(rows);
+            for (int i = 0; i < rows.Count; i++)
+                if (rows[i] is { IsListener: true, Key: var k } r && k.LocalPort == Port && k.Pid == Environment.ProcessId) rows[i] = r with { Key = k with { Pid = (uint)_owner } };
+        }
 
         /// <param name="all">通知门槛选“全部新端口”。旧代码没有这个设置，本来就全部弹。</param>
         public PortMonitor Monitor(bool all = false)
         {
             var settings = new AppSettings();
             if (all) typeof(AppSettings).GetProperty("NotifyAllPorts")?.SetValue(settings, true);
-            var m = new PortMonitor(Data, settings, History);
+            var m = new PortMonitor(Data, settings, History, Read);
             m.Alert += a => { if (a.Main.Port == Port) Alerts.Enqueue(a); };
             m.Start();
             return m;
@@ -78,7 +94,9 @@ public static class RegressionTests
 
         public void Dispose()
         {
+            _listener?.Stop();
             foreach (var p in _children) { if (!p.HasExited) Stop(p); p.Dispose(); }
+            _table.Dispose();
             for (int i = 0; ; i++)
                 try { Directory.Delete(Dir, true); return; }
                 catch (Exception e) when (i < 40 && e is IOException or UnauthorizedAccessException) { Thread.Sleep(250); }

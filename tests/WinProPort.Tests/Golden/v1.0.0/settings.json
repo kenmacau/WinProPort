@@ -1,0 +1,55 @@
+{
+  "ScanSeconds": 1,
+  "Notifications": false,
+  "NotifyAllPorts": true,
+  "CloseToTray": true,
+  "TrayHintShown": true,
+  "MiniVisible": false,
+  "MiniTopmost": true,
+  "MiniLeft": 100,
+  "MiniTop": 50,
+  "MiniScale": 2,
+  "WindowWidth": 1320,
+  "WindowHeight": 840,
+  "WindowMaximized": false,
+  "Trust": [
+    {
+      "Proto": "Tcp",
+      "Port": 103,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "Name": "demo.exe",
+      "Sha256": "X",
+      "CreatedUtc": "2026-01-02T03:04:05Z",
+      "Describe": "TCP 103（仅本机） · 未签名，按文件哈希核对"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 104,
+      "Scope": "Loopback",
+      "Program": "<self>",
+      "Name": "demo.exe",
+      "Sha256": "X",
+      "CreatedUtc": "2026-01-02T03:04:05Z",
+      "Describe": "TCP 104（仅本机） · 未签名，按文件哈希核对"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 0,
+      "Program": "c:\\demo\\other.exe",
+      "Name": "demo.exe",
+      "Publisher": "Contoso",
+      "CreatedUtc": "2026-01-02T03:04:05Z",
+      "Describe": "所有端口（不限监听范围） · Contoso"
+    },
+    {
+      "Proto": "Tcp",
+      "Port": 445,
+      "Scope": "AllInterfaces",
+      "Program": "name:system",
+      "Name": "demo.exe",
+      "CreatedUtc": "2026-01-02T03:04:05Z",
+      "Describe": "TCP 445（所有网卡） · 未核实签名"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"MonitorStarted","Note":"WinProPort 开始监控","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Notice","Note":"已把当前 12 个监听端口记为基线；其中的高风险项仍会标出","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Notice","Note":"基线文件损坏，已从备份恢复","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Opened","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"未签名","Risk":"Medium","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Opened","Proto":"Tcp","Address":"127.0.0.1","Port":8081,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"签名检查中","Note":"签名检查中，结果出来后会补记","Alerted":false,"Checking":true}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Verified","Proto":"Tcp","Address":"127.0.0.1","Port":8081,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"签名无效（自称 Contoso）","Risk":"High","Note":"签名检查完成：签名无效（自称 Contoso），风险 可疑；程序文件和上次不同；已补发更正通知；端口此时已关闭","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Opened","Proto":"Tcp","Address":"127.0.0.1","Port":445,"Name":"System","Pid":4242,"Path":"Windows 内核，没有对应的程序文件","Publisher":"不适用","Risk":"Medium","Note":"WinProPort 启动时发现，可能在未监控期间打开；监听范围比以前更大（以前是仅本机，现在是所有网卡）","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Opened","Proto":"Tcp","Address":"127.0.0.1","Port":8082,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"Contoso","Services":"Demo A (a)、Demo B (b)","Risk":"Normal","Note":"监听范围比信任时更大（现在是指定网卡），原来的信任不再适用","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Opened","Proto":"Tcp","Address":"127.0.0.1","Port":8083,"Name":"进程已退出","Pid":4242,"Path":"需要管理员权限","Publisher":"需要管理员权限","Risk":"Low","Note":"读不到程序文件，无法确认是否和信任时相同，原来的信任不再适用","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Closed","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"未签名","Risk":"Medium","Note":"持续 5 秒","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Closed","Proto":"Tcp","Address":"127.0.0.1","Port":8081,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"程序文件已不存在","Risk":"High","Note":"持续 12 分钟","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Closed","Proto":"Tcp","Address":"127.0.0.1","Port":8082,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Publisher":"Contoso","Risk":"Normal","Note":"持续 3.5 小时","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Action","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Risk":"Medium","Note":"信任此端口","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Action","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Risk":"Medium","Note":"结束进程未成功：权限不足，需要管理员权限。","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Action","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Risk":"Medium","Note":"防火墙封锁端口","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"Action","Proto":"Tcp","Address":"127.0.0.1","Port":8080,"Name":"demo.exe","Pid":4242,"Path":"C:\\Demo\\demo.exe","Risk":"Medium","Note":"将来某个版本写的、谁也不认识的说明","Alerted":false}
+{"TimeUtc":"2026-01-02T03:04:05Z","Kind":"MonitorStopped","Note":"WinProPort 已退出，之后到下次启动前的端口变化没有记录","Alerted":false}

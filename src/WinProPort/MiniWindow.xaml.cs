@@ -5,6 +5,8 @@ namespace WinProPort;
 
 public partial class MiniWindow : Window
 {
+    private static readonly Brush Quiet = Frozen(Color.FromRgb(0x2C, 0x3D, 0x5C));
+    private static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
     private readonly AppSettings _settings;
     private readonly Action _save, _open;
     private readonly nint _handle;
@@ -20,6 +22,7 @@ public partial class MiniWindow : Window
         // 显示器变化时会连续来好几条消息，等稳定后再处理一次
         _settle = new(TimeSpan.FromSeconds(0.4), DispatcherPriority.Normal, (_, _) => { _settle!.Stop(); Restore(); }, Dispatcher) { IsEnabled = false };
         _handle = new WindowInteropHelper(this).EnsureHandle(); // 先建好窗口再定位，显示出来时已在正确位置
+        WpfDrawing.KeepSoftware(_handle);
         HwndSource.FromHwnd(_handle)!.AddHook(Hook);
         Restore();
         IsVisibleChanged += (_, _) => { if (IsVisible) Restore(); };
@@ -97,8 +100,16 @@ public partial class MiniWindow : Window
     {
         Topmost = _settings.MiniTopmost;
         Pin.Content = Topmost ? "\uE77A" : "\uE718";
-        Pin.ToolTip = Topmost ? "已置顶，点击取消" : "点击置顶";
+        Pin.ToolTip = L.T(Topmost ? "MiniPinned" : "MiniUnpinned");
         Pin.Foreground = (Brush)FindResource(Topmost ? "Accent" : "Muted");
+    }
+
+    /// <summary>换了语言。固定文字和宽度自己会变，这里补上代码里设的；状态文字由下一次 Show 更新。</summary>
+    public void Relabel()
+    {
+        ApplyPin();
+        UpdateLayout();
+        Restore(); // 宽度变了，贴着右边时要重新对齐
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)
@@ -108,20 +119,21 @@ public partial class MiniWindow : Window
         Hide();
     }
 
+    /// <summary>每秒调用一次。赋的值和原来相同时 WPF 不会重画，所以画刷必须复用同一个。</summary>
     public void Show(Stats s, AlertInfo? last, AlertState state, bool error)
     {
         string key = error || s.High > 0 ? "Bad" : s.New > 0 ? "Warn" : "Good";
         Dot.Fill = (Brush)FindResource(key);
-        Shell.BorderBrush = key == "Good" ? new SolidColorBrush(Color.FromRgb(0x2C, 0x3D, 0x5C)) : (Brush)FindResource(key);
-        Status.Text = error ? "扫描出错" : $"监听 {s.Listen} · 新增 {s.New} · 可疑 {s.High}";
+        Shell.BorderBrush = key == "Good" ? Quiet : (Brush)FindResource(key);
+        Status.Text = error ? L.T("MiniError") : L.T("MiniStatus", s.Listen, s.New, s.High);
         if (last is null)
         {
-            Line1.Text = "本次运行还没有新端口";
-            Line2.Text = $"活动连接 {s.Connections} 个";
+            Line1.Text = L.T("MiniNone");
+            Line2.Text = L.T("MiniConns", s.Connections);
             return;
         }
         var r = last.Main;
-        Line1.Text = $"{(r.Proto == Proto.Tcp ? "TCP" : "UDP")} {r.Port} · {r.Process.Name} · {state switch { AlertState.Trusted => "已信任", AlertState.Known => "已知", AlertState.Closed => r.Risk.Label + "（已关闭）", _ => r.Risk.Label }}";
-        Line2.Text = $"{last.DetectedUtc.ToLocalTime():HH:mm:ss} 打开 · {AddressText.ScopeLabel(r.Scope)} · {r.Process.PathOrNote}";
+        Line1.Text = $"{(r.Proto == Proto.Tcp ? "TCP" : "UDP")} {r.Port} · {r.Process.DisplayName} · {state switch { AlertState.Trusted => L.T("RiskTrusted"), AlertState.Known => L.T("MiniKnown"), AlertState.Closed => L.T("MiniClosed", r.Risk.Label), _ => r.Risk.Label }}";
+        Line2.Text = L.T("MiniOpened", $"{last.DetectedUtc.ToLocalTime():HH:mm:ss}", AddressText.ScopeLabel(r.Scope), r.Process.DisplayPath);
     }
 }
